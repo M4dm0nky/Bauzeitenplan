@@ -29,7 +29,7 @@ import { isoWeek, planSpanne } from './timeaxis.js';
 import { $, el, escapeHtml } from './dom.js';
 import { VERSION } from './version.js';
 import { createPhasenEditor } from './phasen-editor.js';
-import { phasenJetzt, aufbauPhase } from './phasen.js';
+import { phasenJetzt, phasenFarbKlasse, aufbauPhase } from './phasen.js';
 
 // Der Speicher wird in main() gesetzt. Bis dahin null — nichts greift vorher
 // darauf zu.
@@ -1447,11 +1447,12 @@ async function loescheProjekt(planId) {
 function syncPhaseHeute() {
   const n = $('phase-heute');
   if (!n || !store || !gantt) return;
-  const jetzt = phasenJetzt(store.state.phases, gantt.liveInfo().now);
+  const jetzt = phasenJetzt(store.state.phases, gantt.liveInfo().now, store.state);
   n.hidden = !jetzt.length;
   if (!jetzt.length) { n.textContent = ''; delete n.dataset.art; return; }
-  n.dataset.art = jetzt[0].art;
-  n.style.setProperty('--ph-c', 'var(--ph-' + jetzt[0].art + ')');
+  const klasse = phasenFarbKlasse(jetzt[0].art, store.state);
+  n.dataset.art = klasse;
+  n.style.setProperty('--ph-c', 'var(--ph-' + klasse + ')');
   n.textContent = 'heute: ' + jetzt.map((x) => x.text).join(' · ');
 }
 

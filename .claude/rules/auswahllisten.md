@@ -4,6 +4,8 @@ paths:
   - "js/ebene.js"
   - "js/table.js"
   - "js/listen-editor.js"
+  - "js/phasen.js"
+  - "js/phasen-editor.js"
   - "tests/store.test.mjs"
 ---
 

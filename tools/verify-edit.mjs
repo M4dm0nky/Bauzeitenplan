@@ -2744,6 +2744,15 @@ console.log('\nNEUES PROJEKT AUS DER VORLAGE (ohne Termine)');
     return /Phase/.test(grund) && !/Zeiteintr/.test(grund) ? true : 'Grund: ' + grund;
   });
   await pp.screenshot({ path: join(here, 'shots', 'phasen-eigene-art-dunkel.png') });
+  await check('Kopfzeile «heute: …» kennt die eigene Art: data-art eigen-1, Farbe gesetzt und ≠ Aufbau', async () => {
+    await pp.clock.setSystemTime(new Date('2026-09-16T10:00:00'));
+    await pp.clock.runFor('00:20');
+    await pp.waitForTimeout(300);
+    const r = await pp.evaluate(() => { const n = document.getElementById('phase-heute'); return { art: n.dataset.art, bg: getComputedStyle(n).backgroundColor, hidden: n.hidden, aufbau: (() => { const t = document.createElement('i'); t.style.background = 'var(--ph-aufbau)'; document.body.append(t); const c = getComputedStyle(t).backgroundColor; t.remove(); return c; })() }; });
+    if (r.hidden) return 'Marke versteckt';
+    if (r.art !== 'eigen-1') return 'data-art ' + r.art;
+    return r.bg && r.bg !== 'rgba(0, 0, 0, 0)' && r.bg !== r.aufbau ? true : 'Farbe ' + r.bg;
+  });
   await check('keine JS-Fehler im Phasen-Block', async () => (fehlerP.length ? fehlerP[0] : true));
   await cp.close();
 }

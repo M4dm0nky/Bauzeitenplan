@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { migrate, serialize, deserialize } from '../js/persistence.js';
-import { phasenArten, phasenFarbKlasse, istPhasenArt, nextFarbe, PHASEN_ARTEN, artAusName, showTage, phasenHeute, phaseFehler, phasenFehler, aufbauPhase, phaseLabel } from '../js/phasen.js';
+import { phasenJetzt, phasenArten, phasenFarbKlasse, istPhasenArt, nextFarbe, PHASEN_ARTEN, artAusName, showTage, phasenHeute, phaseFehler, phasenFehler, aufbauPhase, phaseLabel } from '../js/phasen.js';
 import { toMin } from '../js/schedule.js';
 
 let pass = 0, fail = 0;
@@ -327,5 +327,14 @@ test('phaseFehler/phasenFehler mit state', () => {
   assert.equal(phasenFehler([p], s.state), null);
 });
 
+test('phasenJetzt/phasenHeute: eigene Art ohne Namen zeigt das Label der Art, nicht die id; Farbklasse über state', () => {
+  const s = store();
+  const r = s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  s.apply({ type: 'addPhase', phase: { art: r.id, ...G } });
+  const jetzt = phasenJetzt(s.state.phases, toMin('2026-09-17T10:00'), s.state);
+  assert.equal(jetzt[0].text, 'Probe');
+  assert.deepEqual(phasenHeute(s.state.phases, toMin('2026-09-17T10:00'), s.state), ['Probe']);
+  assert.equal(phasenFarbKlasse(jetzt[0].art, s.state), 'eigen-1');
+});
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);

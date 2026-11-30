@@ -132,7 +132,7 @@ export function showTage(phases) {
  * { art, text, phase }. Show-Phasen melden den nummerierten Tag («Show-Tag 2»).
  * Leer, wenn heute in keiner Phase liegt.
  */
-export function phasenJetzt(phases, nowMin) {
+export function phasenJetzt(phases, nowMin, state) {
   if (!Number.isFinite(nowMin)) return [];
   const tage = showTage(phases);
   const out = [];
@@ -140,10 +140,10 @@ export function phasenJetzt(phases, nowMin) {
     if (!p || !p.start || !p.end) continue;
     if (!(toMin(p.start) <= nowMin && nowMin < toMin(p.end))) continue;
     const t = p.art === 'show' ? tage.find((x) => x.phase === p.id) : null;
-    out.push({ art: p.art, text: t ? 'Show-Tag ' + t.n : phaseLabel(p), phase: p.id });
+    out.push({ art: p.art, text: t ? 'Show-Tag ' + t.n : phaseLabel(p, state), phase: p.id });
   }
   return out;
 }
 
 /** Nur die Beschriftungen von phasenJetzt. */
-export const phasenHeute = (phases, nowMin) => phasenJetzt(phases, nowMin).map((x) => x.text);
+export const phasenHeute = (phases, nowMin, state) => phasenJetzt(phases, nowMin, state).map((x) => x.text);
