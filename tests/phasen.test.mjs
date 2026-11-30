@@ -1,6 +1,6 @@
 // ── Phasen: Datenmodell, Migration, Store, Import, Show-Tage ────────────────
 import assert from 'node:assert/strict';
-import { createStore } from '../js/store.js';
+import { createStore, listenEinheit } from '../js/store.js';
 import { migrate, serialize, deserialize } from '../js/persistence.js';
 import { phasenJetzt, phasenArten, phasenFarbKlasse, istPhasenArt, nextFarbe, PHASEN_ARTEN, artAusName, showTage, phasenHeute, phaseFehler, phasenFehler, aufbauPhase, phaseLabel } from '../js/phasen.js';
 import { toMin } from '../js/schedule.js';
@@ -335,6 +335,19 @@ test('phasenJetzt/phasenHeute: eigene Art ohne Namen zeigt das Label der Art, ni
   assert.equal(jetzt[0].text, 'Probe');
   assert.deepEqual(phasenHeute(s.state.phases, toMin('2026-09-17T10:00'), s.state), ['Probe']);
   assert.equal(phasenFarbKlasse(jetzt[0].art, s.state), 'eigen-1');
+});
+
+test('setPhase: verwaiste Art blockiert Datum/Name nicht, eine neue unbekannte Art schon', () => {
+  const s = store([{ id: 'a', art: 'show', start: '2026-09-16T12:00', end: '2026-09-18T12:00' }]);
+  s.state.phases[0].art = 'weg';   // verwaist, wie nach gleichzeitigem Löschen (Remote-Merge prüft nicht)
+  assert.equal(s.apply({ type: 'setPhase', id: 'a', start: '2026-09-16T14:00' }).ok, true);
+  assert.equal(s.apply({ type: 'setPhase', id: 'a', end: '2026-09-19T12:00', name: 'X' }).ok, true);
+  assert.equal(s.apply({ type: 'setPhase', id: 'a', art: 'weg2' }).ok, false);
+  assert.equal(s.apply({ type: 'setPhase', id: 'a', art: 'show' }).ok, true);
+});
+test('listenEinheit: nur der Store kennt die Einheit je Liste', () => {
+  assert.deepEqual(listenEinheit('phasenArten'), ['Phase', 'Phasen']);
+  assert.deepEqual(listenEinheit('abschnitte'), ['Zeiteintrag', 'Zeiteinträgen']);
 });
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);

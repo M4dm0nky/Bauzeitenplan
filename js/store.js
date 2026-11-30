@@ -55,6 +55,10 @@ const LISTEN = {
   phasenArten: { eingebaut: PHASEN_ARTEN.map((a) => [a.id, a.label]), phasen: true, einheit: ['Phase', 'Phasen'] },
   ressourcen: { eingebaut: RES_EINGEBAUT.map((r) => [r.id, r.label]), zaehlt: (t, id) => (t.res || []).some((z) => z.rid === id) },
 };
+/** Einheit, in der die Löschsperre zählt: ['Phase','Phasen'] bzw. Vorgabe Zeiteinträge. Nur der Store weiß es. */
+export function listenEinheit(liste) {
+  return LISTEN[liste]?.einheit || ['Zeiteintrag', 'Zeiteinträgen'];
+}
 const abschnittOderArt = (L, id) => (L.eingebaut.find(([k]) => k === id) || [id, id])[1];
 
 /**
@@ -841,7 +845,7 @@ const HANDLERS = {
       ? `«${abschnittOderArt(L, cmd.id)}» ist fest eingebaut und lässt sich nicht löschen.`
       : 'Nicht gefunden: ' + cmd.id;
     const benutzt = benutztVon(state, cmd.liste, cmd.id);
-    const einheit = L.einheit || ['Zeiteintrag', 'Zeiteinträgen'];
+    const einheit = listenEinheit(cmd.liste);
     if (benutzt) {
       return `«${eigene[i].label}» wird von ${benutzt} ${benutzt === 1 ? einheit[0] : einheit[1]} benutzt.`;
     }
@@ -895,8 +899,10 @@ const HANDLERS = {
     const neu = { ...ph };
     for (const f of ['art', 'name', 'start', 'end']) if (cmd[f] !== undefined) neu[f] = cmd[f];
     if (cmd.name !== undefined) neu.name = String(cmd.name || '').trim();
-    if (!istPhasenArt(neu.art, state)) return 'Unbekannte Art: ' + neu.art;
-    const bad = phaseFehler(neu, state.phases.filter((x) => x.id !== ph.id), state);
+    // Nur eine GEÄNDERTE Art muss bekannt sein: eine verwaiste (anderswo gelöscht) darf Datum/Name nicht sperren.
+    const artGeaendert = cmd.art !== undefined && cmd.art !== ph.art;
+    if (artGeaendert && !istPhasenArt(neu.art, state)) return 'Unbekannte Art: ' + neu.art;
+    const bad = phaseFehler(neu, state.phases.filter((x) => x.id !== ph.id), state, artGeaendert);
     if (bad) return bad;
     Object.assign(ph, neu);
     return ok();

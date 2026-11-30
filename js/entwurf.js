@@ -20,6 +20,14 @@ import { el, toInput } from './dom.js';
 import { toMin } from './schedule.js';
 import { fmtDuration, entwurfAendern, entwurfFehler } from './conflicts.js';
 
+// Letzter pointerdown der Seite (ein Hörer, Capture): Ein Klick INNERHALB einer Gruppe ist kein
+// Verlassen, selbst wenn WebKit danach <body> als Fokus meldet. Jeder Klick überschreibt die
+// Merkung; jede Instanz fragt nur, ob ihr Gruppenknoten das Ziel enthält.
+const letzterKlick = { ziel: null, zeit: 0 };
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (ev) => { letzterKlick.ziel = ev.target; letzterKlick.zeit = performance.now(); }, true);
+}
+
 /**
  * @param {object}   o
  * @param {HTMLInputElement}  o.start
@@ -44,7 +52,6 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
   let beruehrt = new Set();
   let fehlerEingabe = null;     // unlesbare Eingabe (Dauer «xyz»)
   let fehlerStore = null;       // der Store hat ✓ abgelehnt: Grund bleibt, bis man weiter editiert
-  let drinGeklickt = 0;         // Zeitpunkt des letzten pointerdown IN der Gruppe (0 = der letzte war woanders): der Fokus-Rückfall auf <body> (WebKit) ist kein Verlassen
   let fertig = false;           // nach erfolgreichem ✓: späte Ereignisse des abgehängten Knotens ignorieren
 
   const pop = el('span', 'en-pop');
@@ -196,15 +203,6 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
   ok.addEventListener('click', () => { allesNachziehen(); bestaetigen(); });
   no.addEventListener('click', verwerfen);
 
-  // Ein Klick INNERHALB der Gruppe (auch aufs Nachbarfeld) ist kein Verlassen, selbst wenn WebKit
-  // danach <body> als Fokus meldet. Jeder pointerdown der Seite überschreibt die Merkung (ein Klick
-  // ANDERSWO macht sie falsch); der Hörer räumt sich selbst weg, sobald der Knoten abgehängt ist.
-  const merkeKlick = (ev) => {
-    if (!markiere.isConnected) { document.removeEventListener('pointerdown', merkeKlick, true); return; }
-    drinGeklickt = gruppe.some((c) => c.contains(ev.target)) ? performance.now() : 0;
-  };
-  document.addEventListener('pointerdown', merkeKlick, true);
-
   const felder = [[start, 'start'], [ende, 'end'], ...(dauer ? [[dauer, 'dauer']] : [])];
   for (const g of gruppe) {
     g.addEventListener('keydown', (ev) => {
@@ -224,8 +222,8 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
     g.addEventListener('focusout', () => {
       if (!e) return;
       setTimeout(() => {
-        const drin = drinGeklickt > 0 && performance.now() - drinGeklickt < 1000;   // frischer Klick in der Gruppe
-        drinGeklickt = 0;   // gilt nur für DIESEN focusout
+        // frischer Klick in der Gruppe (Merkung: ein Hörer für die ganze Seite, s. letzterKlick)
+        const drin = !!letzterKlick.ziel && performance.now() - letzterKlick.zeit < 1000 && gruppe.some((c) => c.contains(letzterKlick.ziel));
         if (!e || !markiere.isConnected || !document.hasFocus()) return;
         const a = document.activeElement;
         if (a && gruppe.some((c) => c.contains(a))) return;

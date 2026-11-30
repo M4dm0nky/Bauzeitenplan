@@ -81,10 +81,11 @@ const ueberlappt = (a, b) => toMin(a.start) < toMin(b.end) && toMin(b.start) < t
 /**
  * Warum eine Phase nicht stehen darf — null = in Ordnung. `andere` sind die
  * übrigen Phasen (ohne diese selbst), gegen die die Überlappung gilt.
+ * `artPruefen=false`: eine unveränderte, verwaiste Art (anderswo gelöscht) sperrt Datum/Name nicht.
  */
-export function phaseFehler(p, andere = [], state) {
+export function phaseFehler(p, andere = [], state, artPruefen = true) {
   const name = `Phase «${phaseLabel(p, state)}»`;
-  if (!istPhasenArt(p.art, state)) return `${name}: Unbekannte Art «${p.art}».`;
+  if (artPruefen && !istPhasenArt(p.art, state)) return `${name}: Unbekannte Art «${p.art}».`;
   if (!p.start || !p.end) return `${name}: Start und Ende müssen gesetzt sein.`;
   const bad = spanFehler(p.start, p.end);
   if (bad) return `${name}: ${bad}`;

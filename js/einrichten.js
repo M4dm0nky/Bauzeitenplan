@@ -200,11 +200,17 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
   // Beginn und Ende sind ein ENTWURF (wie Von/Bis der Phasen): Tippen markiert die Zeile gelb und
   // zeigt ✓ ✗, erst ✓ oder Enter schreibt. Beide Felder gehen als EIN Befehl (ein ⌘Z) in den Store;
   // gesendet wird nur, was sich geändert hat.
-  function zeitraumUebernehmen(x) {
-    const alt = projekt();
+  // Beim Öffnen des Entwurfs gemerkter Stand: ein unberührtes Feld wird nur gesendet, wenn der Entwurf
+  // es mitverschoben hat (Beginn → Ende wandert mit), nicht wenn es sich inzwischen anderswo geändert hat.
+  let zrBasis = null;
+  function zeitraumUebernehmen(x, beruehrt = new Set()) {
+    const alt = projekt();   // frisch beim Bestätigen
+    const basis = zrBasis || alt;
     const aend = {};
-    if (x.start !== alt.start) aend.start = x.start;
-    if (x.end !== alt.end) aend.end = x.end;
+    for (const f of ['start', 'end']) {
+      if (x[f] === alt[f]) continue;
+      if (beruehrt.has(f) || x[f] !== basis[f]) aend[f] = x[f];
+    }
     const cmds = ['start', 'end'].filter((f) => f in aend).map((f) => ({ type: 'setProjectField', field: f, value: aend[f] }));
     if (!cmds.length) return { ok: true };
     // Reihenfolge so, dass kein Zwischenstand «Ende vor Start» entsteht (setProjectField prüft je Feld):
@@ -223,6 +229,7 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
       start: zrFelder.start, ende: zrFelder.end, gruppe: [zrBox], markiere: zrBox, popIn: pop,
       onHinweis: (t) => onHinweis?.(t),
       lesen: () => ({ start: projekt().start, end: projekt().end }),
+      onAendern: (e) => { if (!e) zrBasis = null; else if (!zrBasis) zrBasis = { start: projekt().start, end: projekt().end }; },
       uebernehmen: zeitraumUebernehmen,
     });
     zrHost.append(zrBox, warn, zl);

@@ -8,7 +8,7 @@
 // Zustand hinterlassen, den nur diese Liste kennt.
 import { el } from './dom.js';
 import { nachSort } from './ebene.js';
-import { benutztVon } from './store.js';
+import { benutztVon, listenEinheit } from './store.js';
 import { RES_KATEGORIEN, RES_EINGEBAUT } from './res-katalog.js';
 
 /**
@@ -115,7 +115,7 @@ export function mountAuswahlListe(container, { store, send, liste, kind, leerTex
       const benutzt = benutztVon(store.state, liste, x.id);
       r.weg.disabled = !!benutzt;
       r.weg.title = benutzt
-        ? `Wird von ${benutzt} ${liste === 'phasenArten' ? (benutzt === 1 ? 'Phase' : 'Phasen') : (benutzt === 1 ? 'Zeiteintrag' : 'Zeiteinträgen')} benutzt`
+        ? `Wird von ${benutzt} ${listenEinheit(liste)[benutzt === 1 ? 0 : 1]} benutzt`
         : 'Löschen';
       // Ressourcen ohne `kind` mischen Personal und Maschinen in EINER Liste;
       // ein Kürzel sagt wenigstens, was man vor sich hat. Mit `kind` ist die Art

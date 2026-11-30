@@ -40,6 +40,8 @@ export function createPhasenEditor({ store, askDialog, onError, onHinweis }) {
     const art = el('select', 'ph-art');
     art.setAttribute('aria-label', 'Art');
     for (const a of phasenArten(store.state)) { const o = el('option', null, a.icon + ' ' + a.label); o.value = a.id; art.append(o); }
+    // Verwaiste Art (anderswo gelöscht): als Zusatzoption zeigen, damit das Feld nicht leer steht.
+    if (!phasenArten(store.state).some((a) => a.id === p.art)) { const o = el('option', null, '⚠ ' + p.art + ' (gelöscht)'); o.value = p.art; art.append(o); }
     art.value = p.art;
     art.dataset.art = phasenFarbKlasse(p.art, store.state);
 
