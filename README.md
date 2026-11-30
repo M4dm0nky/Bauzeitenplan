@@ -263,6 +263,8 @@ Ansprechpartner stehen auch im Kopf der Tagesblätter. Die schnellen Wege bleibe
 daneben bestehen — eine Bezeichnung legst du weiter mit „+ Neu…" im Auswahlfeld
 an, mitten im Tippen; Einrichten ist der Weg zum Aufräumen danach.
 
+**Eigene Phasen-Arten:** im selben Bereich unter der Phasenliste «+ Phasen-Art» (Name, ◆). Sie erscheinen im Auswahlfeld jeder Phase und haben eigene Farben; löschen geht erst, wenn keine Phase sie nutzt.
+
 **Plan verschieben:** Einrichten → Zeitraum & Phasen → «Plan verschieben…». Der ganze Plan
 (Vorgänge, Phasen, Rahmen) rutscht um Tage und Stunden:Minuten (`1:30`, `-0:30` oder reine Minuten wie `90`),
 negative Werte ziehen vor. Die Tage zählen über den Kalender, die Uhrzeit bleibt, auch über die Zeitumstellung.

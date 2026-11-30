@@ -305,7 +305,7 @@ test('phasenArten(state) und phasenFarbKlasse', () => {
   assert.equal(phasenFarbKlasse('weg', s.state), 'aufbau');
   assert.equal(istPhasenArt('probe'), false); assert.equal(istPhasenArt('probe', s.state), true);
 });
-test('eigene Art: Export→Import behält Art und Liste; ohne Liste Importfehler', () => {
+test('eigene Art: Export→Import behält Art und Liste; ohne Liste fällt die Art auf Aufbau zurück', () => {
   const s = store();
   s.apply({ type: 'addPhasenArt', label: 'Probe' });
   s.apply({ type: 'addPhase', phase: { art: 'probe', ...G } });

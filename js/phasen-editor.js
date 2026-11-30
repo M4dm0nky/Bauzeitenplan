@@ -15,7 +15,7 @@
 import { el, toInput } from './dom.js';
 import { toMin, toDate } from './schedule.js';
 import { local } from './conflicts.js';
-import { PHASEN_ARTEN, phaseLabel, showTage } from './phasen.js';
+import { PHASEN_ARTEN, phasenArten, phasenFarbKlasse, phaseLabel, showTage } from './phasen.js';
 import { entwurfBinden } from './entwurf.js';
 import { verschiebeZeit } from './store.js';
 
@@ -39,14 +39,14 @@ export function createPhasenEditor({ store, askDialog, onError, onHinweis }) {
 
     const art = el('select', 'ph-art');
     art.setAttribute('aria-label', 'Art');
-    for (const a of PHASEN_ARTEN) { const o = el('option', null, a.icon + ' ' + a.label); o.value = a.id; art.append(o); }
+    for (const a of phasenArten(store.state)) { const o = el('option', null, a.icon + ' ' + a.label); o.value = a.id; art.append(o); }
     art.value = p.art;
-    art.dataset.art = p.art;
+    art.dataset.art = phasenFarbKlasse(p.art, store.state);
 
     const name = el('input', 'ph-name');
     name.value = p.name || '';
     name.setAttribute('aria-label', 'Name');
-    name.title = 'Leer: die Art ist der Name («' + phaseLabel({ art: p.art, name: '' }) + '»)';
+    name.title = 'Leer: die Art ist der Name («' + phaseLabel({ art: p.art, name: '' }, store.state) + '»)';
 
     const von = el('input', 'ph-von'); von.type = 'datetime-local';
     von.value = toInput(p.start); von.setAttribute('aria-label', 'Von');
@@ -79,7 +79,7 @@ export function createPhasenEditor({ store, askDialog, onError, onHinweis }) {
       if (!aktuell) return;
       const ok = await askDialog({
         title: 'Phase löschen?',
-        message: [`«${phaseLabel(aktuell)}» löschen? Die Vorgänge bleiben unberührt. ⌘Z holt die Phase zurück.`],
+        message: [`«${phaseLabel(aktuell, store.state)}» löschen? Die Vorgänge bleiben unberührt. ⌘Z holt die Phase zurück.`],
         buttons: [{ label: 'Abbrechen', value: false }, { label: 'Löschen', value: true, danger: true }],
       });
       if (ok) senden({ type: 'removePhase', id });

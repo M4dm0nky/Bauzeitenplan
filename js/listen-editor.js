@@ -115,7 +115,7 @@ export function mountAuswahlListe(container, { store, send, liste, kind, leerTex
       const benutzt = benutztVon(store.state, liste, x.id);
       r.weg.disabled = !!benutzt;
       r.weg.title = benutzt
-        ? `Wird von ${benutzt} ${benutzt === 1 ? 'Zeiteintrag' : 'Zeiteinträgen'} benutzt`
+        ? `Wird von ${benutzt} ${liste === 'phasenArten' ? (benutzt === 1 ? 'Phase' : 'Phasen') : (benutzt === 1 ? 'Zeiteintrag' : 'Zeiteinträgen')} benutzt`
         : 'Löschen';
       // Ressourcen ohne `kind` mischen Personal und Maschinen in EINER Liste;
       // ein Kürzel sagt wenigstens, was man vor sich hat. Mit `kind` ist die Art

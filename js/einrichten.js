@@ -14,7 +14,7 @@ import { entwurfBinden } from './entwurf.js';
 import { einrichtStatus, ausserhalb, zeitraumHuelle } from './einrichten-status.js';
 import { planSpanne } from './timeaxis.js';
 import { toMin } from './schedule.js';
-import { phaseLabel, istPhasenArt } from './phasen.js';
+import { phaseLabel, phasenFarbKlasse } from './phasen.js';
 import { newId, benutztVon } from './store.js';
 import { mountAuswahlListe } from './listen-editor.js';
 import { resNeuOpt } from './res-picker.js';
@@ -44,6 +44,7 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
   const gwHost = root.querySelector('.ein-gewerke');
   const resHost = root.querySelector('.ein-res');
   const artenHost = root.querySelector('.ein-arten');
+  const paHost = root.querySelector('.ein-phasenarten');
   const zuText = zu.textContent;
   let offen = false;
   let erst = false;             // geführtes erstes Einrichten (Optik C)
@@ -256,10 +257,10 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
     const balken = [];
     for (const p of st.phases || []) {
       if (!p.start || !p.end) continue;
-      const b = el('div', 'ein-zl-ph ein-zl-ph-' + (istPhasenArt(p.art) ? p.art : 'aufbau'), phaseLabel(p));
+      const b = el('div', 'ein-zl-ph ein-zl-ph-' + phasenFarbKlasse(p.art, st), phaseLabel(p, st));
       b.style.left = pct(toMin(p.start));
       b.style.width = (((toMin(p.end) - toMin(p.start)) / w) * 100).toFixed(3) + '%';
-      b.title = `${phaseLabel(p)}: ${kurz(p.start)} – ${kurz(p.end)}`;
+      b.title = `${phaseLabel(p, st)}: ${kurz(p.start)} – ${kurz(p.end)}`;
       balken.push(b);
     }
     zl.style.setProperty('--zl-zeilen', String(Math.max(1, balken.length)));
@@ -383,6 +384,8 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
   }
 
   function baueListen() {
+    einbetten(paHost, { titel: 'Phasen-Arten', liste: 'phasenArten', leerText: 'Noch keine eigene Phasen-Art.',
+      add: { id: 'ein-phasenart-add', text: '+ Phasen-Art', opt: { titel: 'Neue Phasen-Art', cmd: { type: 'addPhasenArt' } } } });
     einbetten(resHost, { titel: 'Personal', liste: 'ressourcen', kind: 'personal', leerText: 'Noch kein eigenes Personal.',
       add: { id: 'ei-res-personal', text: '+ Personal', opt: resNeuOpt('personal') } });
     einbetten(resHost, { titel: 'Maschinen', liste: 'ressourcen', kind: 'maschine', leerText: 'Noch keine eigene Maschine.',

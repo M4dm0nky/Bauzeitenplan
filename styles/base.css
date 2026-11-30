@@ -660,6 +660,12 @@ body.nur-ansicht .bz-bar, body.nur-ansicht .bz-ms { cursor: default; }
 .ein-zl-ph-aufbau { --ph-c: var(--ph-aufbau); }
 .ein-zl-ph-show { --ph-c: var(--ph-show); }
 .ein-zl-ph-abbau { --ph-c: var(--ph-abbau); }
+.ein-zl-ph-eigen-1 { --ph-c: var(--ph-eigen-1); }
+.ein-zl-ph-eigen-2 { --ph-c: var(--ph-eigen-2); }
+.ein-zl-ph-eigen-3 { --ph-c: var(--ph-eigen-3); }
+.ein-zl-ph-eigen-4 { --ph-c: var(--ph-eigen-4); }
+.ein-zl-ph-eigen-5 { --ph-c: var(--ph-eigen-5); }
+.ein-zl-ph-eigen-6 { --ph-c: var(--ph-eigen-6); }
 /* Bereiche 3–5: Gewerke/Bühnen und die eingebetteten Auswahllisten. Zeilen teilen
    sich die Klassen tb-verw-* mit dem schwebenden Kasten der Tabelle. */
 .ein-gewerke, .ein-res, .ein-arten { display: flex; flex-direction: column; gap: 22px; max-width: 34em; }
@@ -1048,6 +1054,12 @@ body.nur-ansicht .bz-bar, body.nur-ansicht .bz-ms { cursor: default; }
 .ph-z:has(select[data-art="aufbau"]) { border-left-color: var(--ph-aufbau); }
 .ph-z:has(select[data-art="show"]) { border-left-color: var(--ph-show); }
 .ph-z:has(select[data-art="abbau"]) { border-left-color: var(--ph-abbau); }
+.ph-z:has(select[data-art="eigen-1"]) { border-left-color: var(--ph-eigen-1); }
+.ph-z:has(select[data-art="eigen-2"]) { border-left-color: var(--ph-eigen-2); }
+.ph-z:has(select[data-art="eigen-3"]) { border-left-color: var(--ph-eigen-3); }
+.ph-z:has(select[data-art="eigen-4"]) { border-left-color: var(--ph-eigen-4); }
+.ph-z:has(select[data-art="eigen-5"]) { border-left-color: var(--ph-eigen-5); }
+.ph-z:has(select[data-art="eigen-6"]) { border-left-color: var(--ph-eigen-6); }
 .ph-art, .ph-name, .ph-von, .ph-bis { font: inherit; padding: 4px 6px; min-width: 0; }
 .ph-name { width: 100%; box-sizing: border-box; }
 .ph-entw { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }

@@ -2717,6 +2717,33 @@ console.log('\nNEUES PROJEKT AUS DER VORLAGE (ohne Termine)');
   await pp.locator('#rail-ein').click();
   await pp.locator('[data-ein="phasen"]').click();
   await pp.screenshot({ path: join(here, 'shots', 'phasen-tab-dunkel.png') });
+  await check('eigene Phasen-Art: «+ Phasen-Art» → «Probe» erscheint in der Liste, im Auswahlfeld, Leiste farbig (≠ Aufbau, nicht grau), Löschen gesperrt mit Grund', async () => {
+    await pp.locator('#ein-phasenart-add').click();
+    await pp.locator('.tb-neuart-n').fill('Probe');
+    await pp.locator('.tb-neuart-a .btn-p').click();
+    await pp.waitForTimeout(300);
+    const liste = pp.locator('.ein-liste[data-liste="phasenArten"]');
+    if (!(await liste.locator('input').first().isVisible())) return 'Art nicht in der Liste';
+    if ((await liste.locator('input').first().inputValue()) !== 'Probe') return 'falscher Name in der Liste';
+    const opt = (await pp.locator('.ph-z select.ph-art').first().locator('option').allTextContents()).map((t) => t.trim());
+    if (!opt.includes('◆ Probe')) return 'Auswahlfeld ohne «◆ Probe»: ' + JSON.stringify(opt);
+    await zeileArt('aufbau').locator('.ph-art').selectOption('probe');
+    await pp.waitForTimeout(300);
+    const farben = await pp.evaluate(() => {
+      const bg = (s) => { const n = document.querySelector(s); return n ? getComputedStyle(n).backgroundColor : null; };
+      return { e: bg('.bz-ph-eigen-1'), a: bg('.bz-ph-aufbau'), t: bg('.bz-phase-eigen-1') };
+    });
+    if (!farben.e) return 'keine Leiste .bz-ph-eigen-1';
+    if (farben.e === farben.a) return 'gleiche Farbe wie Aufbau';
+    const m = farben.e.match(/\d+/g).map(Number);
+    if (Math.max(...m.slice(0, 3)) - Math.min(...m.slice(0, 3)) < 60) return 'graue Farbe ' + farben.e;
+    if (!farben.t || farben.t === 'rgba(0, 0, 0, 0)') return 'keine Tönung im Zeitstrahl';
+    const weg = liste.locator('button').filter({ hasText: '×' }).first();
+    if (!(await weg.isDisabled())) return 'Löschen nicht gesperrt';
+    const grund = (await weg.getAttribute('title')) || '';
+    return /Phase/.test(grund) && !/Zeiteintr/.test(grund) ? true : 'Grund: ' + grund;
+  });
+  await pp.screenshot({ path: join(here, 'shots', 'phasen-eigene-art-dunkel.png') });
   await check('keine JS-Fehler im Phasen-Block', async () => (fehlerP.length ? fehlerP[0] : true));
   await cp.close();
 }

@@ -486,7 +486,7 @@ export function deserialize(text, { newId = false } = {}) {
   // Entfallene Phasen sichtbar machen (der Aufrufer zeigt `hinweis`).
   const weg = (Array.isArray(j.phases) ? j.phases : []).filter((x) => !phaseLesbar(x));
   if (weg.length) {
-    const namen = weg.filter((x) => x && typeof x === 'object').map((x) => `«${phaseLabel({ art: x.art, name: x.name })}»`).join(', ');
+    const namen = weg.filter((x) => x && typeof x === 'object').map((x) => `«${phaseLabel({ art: x.art, name: x.name }, plan)}»`).join(', ');
     return { ok: true, plan, hinweis: `${weg.length} ${weg.length === 1 ? 'Phase' : 'Phasen'} ohne lesbare Zeiten (oder mit Ende vor Start) ${weg.length === 1 ? 'wurde' : 'wurden'} nicht übernommen${namen ? ': ' + namen : ''}.` };
   }
   return { ok: true, plan };

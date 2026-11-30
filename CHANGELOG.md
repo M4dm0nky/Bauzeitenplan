@@ -5,6 +5,7 @@ nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
 ## Unveröffentlicht
 
+- **Neu (Phasen-Arten):** Einrichten → Zeitraum & Phasen hat eine Liste «Phasen-Arten» mit «+ Phasen-Art»: eigene Arten (◆) stehen im Auswahlfeld jeder Phase, haben je eine eigene Farbe (sechs Töne in allen Themes), lassen sich umbenennen und sortieren; Löschen ist gesperrt, solange eine Phase sie nutzt. Der Export behält sie.
 - **Behoben (Safari):** Enter übernimmt Start UND Ende einer Datumszeile auch in WebKit: `datetime-local` meldet dort beim Tippen nur `input`, und nach dem Klick ins Nachbarfeld fiel der Fokus auf `body` (verwarf den Entwurf). `entwurf.js` hört auf `input`, liest bei Enter/✓ alle Felder nach und wertet einen Klick in der Gruppe nicht als Verlassen. Der Projektzeitraum im Einrichten nutzt jetzt denselben Entwurf (✓ ✗, ein ⌘Z für Beginn und Ende). Prüfungen in `verify-edit` für Firefox und WebKit (`tools/browsers.mjs`: `mustWebkit`).
 
 ## 1.0.1 — 2026-11-27 — Zeiten wie getippt, deutsche Konto-Mails

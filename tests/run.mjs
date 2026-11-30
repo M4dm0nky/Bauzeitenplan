@@ -173,7 +173,7 @@ check('Phasen-Leiste: Schrift auf jeder Art-Farbe hält 4,5:1 — in allen fünf
     return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
   };
   const kontrast = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  const arten = ['planung', 'vorbereitung', 'aufbau', 'show', 'abbau'];
+  const arten = ['planung', 'vorbereitung', 'aufbau', 'show', 'abbau', 'eigen-1', 'eigen-2', 'eigen-3', 'eigen-4', 'eigen-5', 'eigen-6'];
   const scopes = [':root {', '@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) {', ':root[data-theme="dark"] {', ':root[data-theme="light"] {'];
   const fehler = [];
   for (const f of readdirSync(join(root, 'styles/themes'))) {

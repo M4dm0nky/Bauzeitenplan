@@ -12,7 +12,7 @@ import { sichtGewerke, programmFenster, amTag, imAbschnitt, programmTage, buehne
 import { gewerkVar, gewerkTexture, gewerkInkVar } from './palette.js';
 import { el, svgEl } from './dom.js';
 import { resLabel, resKind, zaehltAlsDeckung, resStatusInfo } from './resources.js';
-import { aufbauPhase, showTage, phaseLabel } from './phasen.js';
+import { aufbauPhase, showTage, phaseLabel, phasenFarbKlasse } from './phasen.js';
 
 // Summe der Personal-Zuweisungen eines Vorgangs — ersetzt die frühere blanke
 // Zahl `crew`. Maschinen zählen hier nicht mit: die Kopfzeile fragte schon
@@ -1330,7 +1330,7 @@ export function createGantt(root, opts = {}) {
     const segment = (ph, von, bis, text) => {
       const a = x(klemm(von)), b = x(klemm(bis));
       if (b - a <= 0) return;
-      const p = el('div', 'bz-ph bz-ph-' + ph.art);
+      const p = el('div', 'bz-ph bz-ph-' + phasenFarbKlasse(ph.art, S));
       p.style.left = a + 'px'; p.style.width = (b - a) + 'px';
       p.dataset.phase = ph.id;
       // Ein schmaler Show-Tag passt nicht mit «SHOW-TAG 3»: erst «TAG 3», unter
@@ -1366,17 +1366,17 @@ export function createGantt(root, opts = {}) {
       // Tönung auf dem Canvas …
       const a = x(klemm(von)), b = x(klemm(bis));
       if (b - a > 0) {
-        const n = el('div', 'bz-phase bz-phase-' + ph.art);
+        const n = el('div', 'bz-phase bz-phase-' + phasenFarbKlasse(ph.art, S));
         n.style.left = a + 'px'; n.style.width = (b - a) + 'px';
         bandLayer.append(n);
       }
       // … Beschriftung im Band der Achse. Der Name bleibt beim Scrollen im
       // Blick, solange noch ein Teil der Phase sichtbar ist. Show-Phasen tragen
       // «Show-Tag n» (eine Phase = ein Show-Tag).
-      if (ph.art !== 'show') { segment(ph, von, bis, phaseLabel(ph)); continue; }
+      if (ph.art !== 'show') { segment(ph, von, bis, phaseLabel(ph, S)); continue; }
       // Jede Show-Phase ist EIN Show-Tag, auch über Mitternacht hinaus.
       const t = tage.find((x) => x.phase === ph.id);
-      segment(ph, von, bis, t ? 'Show-Tag ' + t.n : phaseLabel(ph));
+      segment(ph, von, bis, t ? 'Show-Tag ' + t.n : phaseLabel(ph, S));
     }
     // Wochenenden nur zeigen, wenn ein Tag überhaupt breit genug ist
     if (1440 * px >= 26) {

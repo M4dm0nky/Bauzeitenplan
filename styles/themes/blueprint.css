@@ -334,10 +334,10 @@ kbd {
    Nie je Name — der ist frei. Hell: kräftige Füllung, weiße Schrift (>= 4.5:1);
    dunkel: helle Füllung, dunkle Schrift (>= 4.5:1). tests/run.mjs rechnet beides
    nach. Die Tönung im Zeitstrahl ist dieselbe Farbe, nur dünn. */
-:root { --ph-planung: #4B5568; --ph-vorbereitung: #0B7A75; --ph-aufbau: #A04F00; --ph-show: #7C3AA8; --ph-abbau: #B03A48; --ph-t: #FFFFFF; }
-@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --ph-planung: #9FB0CC; --ph-vorbereitung: #4FD1C5; --ph-aufbau: #F2A93B; --ph-show: #C79BF2; --ph-abbau: #F58A97; --ph-t: #10172A; } }
-:root[data-theme="dark"] { --ph-planung: #9FB0CC; --ph-vorbereitung: #4FD1C5; --ph-aufbau: #F2A93B; --ph-show: #C79BF2; --ph-abbau: #F58A97; --ph-t: #10172A; }
-:root[data-theme="light"] { --ph-planung: #4B5568; --ph-vorbereitung: #0B7A75; --ph-aufbau: #A04F00; --ph-show: #7C3AA8; --ph-abbau: #B03A48; --ph-t: #FFFFFF; }
+:root { --ph-planung: #4B5568; --ph-vorbereitung: #0B7A75; --ph-aufbau: #A04F00; --ph-show: #7C3AA8; --ph-abbau: #B03A48; --ph-eigen-1: #1976D2; --ph-eigen-2: #2E7D32; --ph-eigen-3: #C2185B; --ph-eigen-4: #5B7F00; --ph-eigen-5: #00769F; --ph-eigen-6: #7B4A2A; --ph-t: #FFFFFF; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --ph-planung: #9FB0CC; --ph-vorbereitung: #4FD1C5; --ph-aufbau: #F2A93B; --ph-show: #C79BF2; --ph-abbau: #F58A97; --ph-eigen-1: #4FA3FF; --ph-eigen-2: #7BD88F; --ph-eigen-3: #FF8FC0; --ph-eigen-4: #C5E04A; --ph-eigen-5: #6FD8FF; --ph-eigen-6: #D2A47C; --ph-t: #10172A; } }
+:root[data-theme="dark"] { --ph-planung: #9FB0CC; --ph-vorbereitung: #4FD1C5; --ph-aufbau: #F2A93B; --ph-show: #C79BF2; --ph-abbau: #F58A97; --ph-eigen-1: #4FA3FF; --ph-eigen-2: #7BD88F; --ph-eigen-3: #FF8FC0; --ph-eigen-4: #C5E04A; --ph-eigen-5: #6FD8FF; --ph-eigen-6: #D2A47C; --ph-t: #10172A; }
+:root[data-theme="light"] { --ph-planung: #4B5568; --ph-vorbereitung: #0B7A75; --ph-aufbau: #A04F00; --ph-show: #7C3AA8; --ph-abbau: #B03A48; --ph-eigen-1: #1976D2; --ph-eigen-2: #2E7D32; --ph-eigen-3: #C2185B; --ph-eigen-4: #5B7F00; --ph-eigen-5: #00769F; --ph-eigen-6: #7B4A2A; --ph-t: #FFFFFF; }
 .bz-ph-t { font-size: 10px; font-weight: 700; letter-spacing: .08em; }
 .bz-phase-planung { background: color-mix(in srgb, var(--ph-planung) 10%, transparent); }
 .bz-ph-planung { background: var(--ph-planung); }
@@ -354,6 +354,24 @@ kbd {
 .bz-phase-abbau { background: color-mix(in srgb, var(--ph-abbau) 10%, transparent); }
 .bz-ph-abbau { background: var(--ph-abbau); }
 .bz-ph-abbau .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-1 { background: color-mix(in srgb, var(--ph-eigen-1) 10%, transparent); }
+.bz-ph-eigen-1 { background: var(--ph-eigen-1); }
+.bz-ph-eigen-1 .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-2 { background: color-mix(in srgb, var(--ph-eigen-2) 10%, transparent); }
+.bz-ph-eigen-2 { background: var(--ph-eigen-2); }
+.bz-ph-eigen-2 .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-3 { background: color-mix(in srgb, var(--ph-eigen-3) 10%, transparent); }
+.bz-ph-eigen-3 { background: var(--ph-eigen-3); }
+.bz-ph-eigen-3 .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-4 { background: color-mix(in srgb, var(--ph-eigen-4) 10%, transparent); }
+.bz-ph-eigen-4 { background: var(--ph-eigen-4); }
+.bz-ph-eigen-4 .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-5 { background: color-mix(in srgb, var(--ph-eigen-5) 10%, transparent); }
+.bz-ph-eigen-5 { background: var(--ph-eigen-5); }
+.bz-ph-eigen-5 .bz-ph-t { color: var(--ph-t); }
+.bz-phase-eigen-6 { background: color-mix(in srgb, var(--ph-eigen-6) 10%, transparent); }
+.bz-ph-eigen-6 { background: var(--ph-eigen-6); }
+.bz-ph-eigen-6 .bz-ph-t { color: var(--ph-t); }
 
 /* ── Einrichten als eigene Seite (ein-seite, ein-nav, ein-st-*) ────────────── */
 :root { --ein-ok: #1a7a46; --ein-ok-t: #ffffff; --ein-warn: #e0a100; --ein-warn-t: #1b1a17; }
