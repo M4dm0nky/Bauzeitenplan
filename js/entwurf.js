@@ -7,6 +7,12 @@
 //   Fokus verlässt die drei Felder → verwerfen (wie Klick daneben), mit kurzem Hinweis
 // Eine ungültige Spanne sperrt ✓ und sagt neben dem Knopf, warum.
 //
+// Safari/WebKit-Eigenheiten (nachgestellt in Playwright-WebKit): ein datetime-local
+// feuert beim Tippen nur `input`, KEIN `change` (das kommt erst beim Verlassen); und
+// nach einem Klick ins Nachbarfeld steht `activeElement` auf <body>. Deshalb hören
+// start/ende wie die Dauer schon auf `input`, Enter/✓ lesen ALLE ausstehenden Felder
+// nach, und ein Klick innerhalb der Gruppe (pointerdown) gilt nicht als Verlassen.
+//
 // Tabelle und Panel nutzen DASSELBE Modul; die Rechnung selbst steht DOM-frei in
 // conflicts.js (entwurfAendern/entwurfFehler).
 
@@ -38,6 +44,7 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
   let beruehrt = new Set();
   let fehlerEingabe = null;     // unlesbare Eingabe (Dauer «xyz»)
   let fehlerStore = null;       // der Store hat ✓ abgelehnt: Grund bleibt, bis man weiter editiert
+  let drinGeklickt = 0;         // Zeitpunkt des letzten pointerdown IN der Gruppe (0 = der letzte war woanders): der Fokus-Rückfall auf <body> (WebKit) ist kein Verlassen
   let fertig = false;           // nach erfolgreichem ✓: späte Ereignisse des abgehängten Knotens ignorieren
 
   const pop = el('span', 'en-pop');
@@ -151,6 +158,10 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
       e = x; beruehrt = b; fehlerStore = r.error || 'Der Store hat die Änderung abgelehnt.';
       malen(null);
       if (!r.gehalten) melden();   // hält der Aufrufer den Entwurf selbst, schreibt dieser Knoten nichts mehr
+    } else {
+      // Bleiben die Felder stehen (Projektzeitraum im Einrichten: kein Neuaufbau), geht es im
+      // nächsten Tick weiter. Ein abgehängter Knoten (Tabelle, Panel) bleibt gesperrt.
+      setTimeout(() => { if (markiere.isConnected) fertig = false; }, 0);
     }
   }
 
@@ -167,20 +178,32 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
 
   start.addEventListener('change', () => aendern('start', start));
   ende.addEventListener('change', () => aendern('end', ende));
+  // WebKit meldet beim Tippen nur `input` — sonst bliebe das Getippte unbemerkt.
+  start.addEventListener('input', () => aendern('start', start, true));
+  ende.addEventListener('input', () => aendern('end', ende, true));
   if (dauer) {
     dauer.addEventListener('change', () => aendern('dauer', dauer));
     // Ein Textfeld meldet `change` erst beim Verlassen — der Klick auf ✓ hält
     // aber den Fokus im Feld. Deshalb schon beim Tippen den Entwurf öffnen.
     dauer.addEventListener('input', () => aendern('dauer', dauer, true));
   }
-  ok.addEventListener('click', () => {
-    // Noch nicht abgegebener Feldinhalt zählt mit (Fokus liegt weiter im Feld).
-    const a = document.activeElement;
-    const f = felder.find(([i]) => i === a);
-    if (f && e && ausstehend(f[1], f[0])) aendern(f[1], f[0]);
-    bestaetigen();
-  });
+  // Noch nicht abgegebener Feldinhalt zählt mit — in JEDEM Feld, nicht nur im
+  // fokussierten (WebKit: nach dem Klick ins Nachbarfeld ist der Fokus auf <body>).
+  // Reihenfolge wie `felder`; ein unberührtes Feld zeigt den Entwurf und fällt raus.
+  function allesNachziehen() {
+    for (const [input, feld] of felder) if (ausstehend(feld, input)) aendern(feld, input);
+  }
+  ok.addEventListener('click', () => { allesNachziehen(); bestaetigen(); });
   no.addEventListener('click', verwerfen);
+
+  // Ein Klick INNERHALB der Gruppe (auch aufs Nachbarfeld) ist kein Verlassen, selbst wenn WebKit
+  // danach <body> als Fokus meldet. Jeder pointerdown der Seite überschreibt die Merkung (ein Klick
+  // ANDERSWO macht sie falsch); der Hörer räumt sich selbst weg, sobald der Knoten abgehängt ist.
+  const merkeKlick = (ev) => {
+    if (!markiere.isConnected) { document.removeEventListener('pointerdown', merkeKlick, true); return; }
+    drinGeklickt = gruppe.some((c) => c.contains(ev.target)) ? performance.now() : 0;
+  };
+  document.addEventListener('pointerdown', merkeKlick, true);
 
   const felder = [[start, 'start'], [ende, 'end'], ...(dauer ? [[dauer, 'dauer']] : [])];
   for (const g of gruppe) {
@@ -191,8 +214,8 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
       if (!f) return;
       ev.preventDefault();
       // Das `change` eines Textfelds kommt erst NACH diesem keydown — den
-      // getippten Wert deshalb jetzt schon übernehmen.
-      if (!e || ausstehend(f[1], f[0])) aendern(f[1], f[0]);
+      // getippten Wert deshalb jetzt schon übernehmen (alle Felder, s. allesNachziehen).
+      allesNachziehen();
       bestaetigen();
     });
     // Fokus verlässt die Felder → verwerfen. activeElement erst im nächsten Tick
@@ -201,9 +224,12 @@ export function entwurfBinden({ start, ende, dauer, gruppe, markiere, popIn, les
     g.addEventListener('focusout', () => {
       if (!e) return;
       setTimeout(() => {
+        const drin = drinGeklickt > 0 && performance.now() - drinGeklickt < 1000;   // frischer Klick in der Gruppe
+        drinGeklickt = 0;   // gilt nur für DIESEN focusout
         if (!e || !markiere.isConnected || !document.hasFocus()) return;
         const a = document.activeElement;
         if (a && gruppe.some((c) => c.contains(a))) return;
+        if (drin && (!a || a === document.body)) return;
         verwerfen();
         // Verlassen = verwerfen bleibt; aber nicht stumm (Tab aus «Ende» sah aus wie «gespeichert»).
         if (onHinweis) onHinweis('Entwurf verworfen — ✓ oder Enter übernimmt');

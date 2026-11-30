@@ -315,6 +315,7 @@ function mount() {
     loescheGewerk,
     neuGewerk: (anker, art) => addGewerk(anker, art),
     neuFragen: (opt, ankerEl, fertig) => table.openNeuFragen(opt, ankerEl, fertig),
+    onHinweis: (msg) => toast(msg),
   });
   bedarf = createBedarf($('bd'), {
     store, onEinrichten: (tab) => openEinrichten(tab),

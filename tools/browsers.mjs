@@ -56,3 +56,18 @@ export function mustFirefox() {
   }
   return p;
 }
+
+// WebKit (Safari-Motor): playwright-core startet ihn ohne `executablePath` selbst,
+// hier wird nur geprüft, dass er installiert ist (ein abgebrochener Download
+// hinterlässt einen Ordner ohne `INSTALLATION_COMPLETE`).
+export function webkitInstalled() {
+  return neueste('webkit-').some((d) => existsSync(join(cache, d, 'INSTALLATION_COMPLETE')));
+}
+
+export function mustWebkit() {
+  if (!webkitInstalled()) {
+    console.error('WebKit für Playwright fehlt in ' + cache + '\n  Einmalig: node node_modules/playwright-core/cli.js install webkit');
+    process.exit(2);
+  }
+  return true;
+}

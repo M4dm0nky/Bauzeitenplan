@@ -3,6 +3,10 @@
 Neueste Version oben. Gepflegt beim Versionswechsel (`node tools/version.mjs`),
 nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
+## Unveröffentlicht
+
+- **Behoben (Safari):** Enter übernimmt Start UND Ende einer Datumszeile auch in WebKit: `datetime-local` meldet dort beim Tippen nur `input`, und nach dem Klick ins Nachbarfeld fiel der Fokus auf `body` (verwarf den Entwurf). `entwurf.js` hört auf `input`, liest bei Enter/✓ alle Felder nach und wertet einen Klick in der Gruppe nicht als Verlassen. Der Projektzeitraum im Einrichten nutzt jetzt denselben Entwurf (✓ ✗, ein ⌘Z für Beginn und Ende). Prüfungen in `verify-edit` für Firefox und WebKit (`tools/browsers.mjs`: `mustWebkit`).
+
 ## 1.0.1 — 2026-11-27 — Zeiten wie getippt, deutsche Konto-Mails
 
 - **Behoben (Zeilen-Entwurf):** Wer bei einem neuen Vorgang (2h) erst das Ende und dann den Start tippte, verlor das Ende: Start-Änderung schob es immer mit. Jetzt gilt, was getippt wurde, das nicht angefasste Feld wird gerechnet (Start+Ende → Dauer, Start+Dauer → Ende, Ende+Dauer → Start rückwärts; nur Start → Ende wandert mit). Tests in `tests/conflicts.test.mjs`, Browserprüfung in `verify-edit`.

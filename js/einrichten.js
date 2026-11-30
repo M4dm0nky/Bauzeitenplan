@@ -10,6 +10,7 @@
 // Stelle und lässt das Feld in Ruhe, in dem gerade getippt wird — nie ein
 // Austausch des Knotens unter dem Cursor (dieselbe Regel wie in der Tabelle).
 import { el } from './dom.js';
+import { entwurfBinden } from './entwurf.js';
 import { einrichtStatus, ausserhalb, zeitraumHuelle } from './einrichten-status.js';
 import { planSpanne } from './timeaxis.js';
 import { toMin } from './schedule.js';
@@ -31,10 +32,10 @@ const STATUS_TITEL = { ok: 'in Ordnung', warn: 'braucht einen Blick', leer: 'noc
  * kommen von außen: dieses Modul importiert nichts aus app.js.
  * @param {{store, send:(cmd:object)=>any, zu:HTMLElement, zurueck:HTMLElement, weiter:HTMLElement, onZu?:()=>void, onBereich?:(name:string)=>void,
  *          loescheGewerk?:(id:string)=>any, neuGewerk?:(anker:HTMLElement, art:string)=>void,
- *          neuFragen?:(opt:object, anker:HTMLElement, fertig?:Function)=>void}} o
+ *          neuFragen?:(opt:object, anker:HTMLElement, fertig?:Function)=>void, onHinweis?:(text:string)=>void}} o
  * @returns {{open(bereich?:string, opt?:{erst?:boolean}):void, close():void, refresh():void, readonly offen:boolean}}
  */
-export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu, onBereich, loescheGewerk, neuGewerk, neuFragen }) {
+export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu, onBereich, loescheGewerk, neuGewerk, neuFragen, onHinweis }) {
   const titel = root.querySelector('.ein-titel');
   const navBtns = [...root.querySelectorAll('button[data-ein]')];
   const sektionen = [...root.querySelectorAll('[data-ein-tab]')];
@@ -163,6 +164,7 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
   // Der Zeitraum ist jederzeit änderbar und verschiebt NIE Vorgänge oder Phasen;
   // liegt etwas außerhalb, warnt die Leiste und bietet die Hülle an (nie automatisch).
   const zrFelder = {};          // 'start' | 'end' → datetime-local
+  let zrBox = null;             // Gruppe der beiden Felder samt ✓ ✗ (trägt `is-entwurf`)
   const kurz = (s) => `${s.slice(8, 10)}.${s.slice(5, 7)}. ${s.slice(11, 16)}`;   // 'YYYY-MM-DDTHH:MM' → 'TT.MM. HH:MM'
   const plural = (n, eins, viel) => `${n} ${n === 1 ? eins : viel}`;
   const warn = el('div', 'ein-warn');
@@ -179,10 +181,6 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
     inp.type = 'datetime-local';
     inp.id = id;
     inp.setAttribute('aria-label', label);
-    inp.addEventListener('change', () => {
-      const r = send({ type: 'setProjectField', field, value: inp.value });
-      if (r && r.ok === false) inp.value = projekt()[field] ?? '';
-    });
     zrFelder[field] = inp;
     const lab = el('label', 'ein-feld');
     lab.append(el('span', 'ein-lab', label), inp);
@@ -198,14 +196,41 @@ export function createEinrichten(root, { store, send, zu, zurueck, weiter, onZu,
     ] });
   };
 
+  // Beginn und Ende sind ein ENTWURF (wie Von/Bis der Phasen): Tippen markiert die Zeile gelb und
+  // zeigt ✓ ✗, erst ✓ oder Enter schreibt. Beide Felder gehen als EIN Befehl (ein ⌘Z) in den Store;
+  // gesendet wird nur, was sich geändert hat.
+  function zeitraumUebernehmen(x) {
+    const alt = projekt();
+    const aend = {};
+    if (x.start !== alt.start) aend.start = x.start;
+    if (x.end !== alt.end) aend.end = x.end;
+    const cmds = ['start', 'end'].filter((f) => f in aend).map((f) => ({ type: 'setProjectField', field: f, value: aend[f] }));
+    if (!cmds.length) return { ok: true };
+    // Reihenfolge so, dass kein Zwischenstand «Ende vor Start» entsteht (setProjectField prüft je Feld):
+    // liegt der neue Beginn vor dem alten Ende, zuerst den Beginn — sonst zuerst das Ende.
+    if (cmds.length === 2 && !(toMin(aend.start) < toMin(alt.end))) cmds.reverse();
+    return send({ type: 'batch', cmds });
+  }
+
   function baueZeitraum() {
     const zeile = el('div', 'ein-zeile ein-zr-felder');
     zeile.append(zeitFeld('start', 'Projektbeginn', 'ein-start'), zeitFeld('end', 'Projektende', 'ein-ende'));
-    zrHost.append(zeile, warn, zl);
+    const pop = el('div', 'ein-zr-pop');
+    zrBox = el('div', 'ein-zr-box');
+    zrBox.append(zeile, pop);
+    entwurfBinden({
+      start: zrFelder.start, ende: zrFelder.end, gruppe: [zrBox], markiere: zrBox, popIn: pop,
+      onHinweis: (t) => onHinweis?.(t),
+      lesen: () => ({ start: projekt().start, end: projekt().end }),
+      uebernehmen: zeitraumUebernehmen,
+    });
+    zrHost.append(zrBox, warn, zl);
   }
 
   function zeichneZeitraum() {
     for (const [f, inp] of Object.entries(zrFelder)) {
+      // Ein offener Entwurf gehört dem Entwurfsmodul: nicht überschreiben (wie phasen-editor.js).
+      if (zrBox.classList.contains('is-entwurf')) break;
       if (document.activeElement === inp) { aufgeschoben = true; continue; }
       const v = projekt()[f] ?? '';
       if (inp.value !== v) inp.value = v;

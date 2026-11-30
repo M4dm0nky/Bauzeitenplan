@@ -647,6 +647,9 @@ body.nur-ansicht .bz-bar, body.nur-ansicht .bz-ms { cursor: default; }
 .ein-kontakt input { font: inherit; padding: 6px 8px; min-width: 0; width: 100%; box-sizing: border-box; }
 /* Bereich «Zeitraum & Phasen»: Warnleiste und Mini-Zeitleiste (Farben je Theme). */
 .ein-zeitraum { display: flex; flex-direction: column; gap: 12px; max-width: 46em; }
+.ein-zr-box { display: flex; flex-direction: column; gap: 8px; }
+.ein-zr-box.is-entwurf { outline: 2px solid var(--en); outline-offset: 6px; border-radius: 4px; }
+.ein-zr-pop .en-pop { justify-content: flex-start; }
 .ein-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 12px; font-weight: 600; }
 .ein-warn[hidden] { display: none; }
 .ein-zl { --zl-h: 20px; position: relative; height: calc(var(--zl-zeilen, 1) * var(--zl-h) + 6px); padding: 3px 0; }

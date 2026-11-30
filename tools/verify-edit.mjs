@@ -1,11 +1,11 @@
 // ── Bearbeiten im echten Browser prüfen ───────────────────────────────────────
 // Die Unit-Tests decken die Logik ab. Hier geht es um das, was nur im Browser
 // schiefgeht: Erststart, Dialog, Tippen, Speichern, Neuladen, Undo.
-import { firefox, chromium } from 'playwright-core';
+import { firefox, chromium, webkit } from 'playwright-core';
 import { join, dirname, extname, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, existsSync, readdirSync, readFileSync } from 'node:fs';
-import { mustFirefox, chromiumExe } from './browsers.mjs';
+import { mustFirefox, chromiumExe, mustWebkit } from './browsers.mjs';
 import { festivalMitDaten } from './festival-fixture.mjs';
 import { createServer } from 'node:http';
 import { planSeed, planLaden } from './plan-fixture.mjs';
@@ -19,6 +19,7 @@ mkdirSync(join(here, 'shots'), { recursive: true });
 // hart verdrahtetes «9. Gewerk» rostet bei jeder Palette-Erweiterung fest.
 const HUES = Number((/export const HUES\s*=\s*(\d+)/.exec(readFileSync(join(root, 'js/palette.js'), 'utf8')) || [])[1]);
 const exe = mustFirefox();
+mustWebkit();   // der Entwurf-Controller wird auch im Safari-Motor geprüft (kein `change` beim Tippen, Fokus auf body nach Klick)
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const server = createServer((req, res) => {
@@ -1046,6 +1047,19 @@ await check('✓ speichert EINEN Schritt: Start geändert, Entwurf weg, ein ⌘Z
   const zurueck = await stand();
   return JSON.stringify(zurueck) === JSON.stringify(enS0) ? true : 'ein ⌘Z reichte nicht';
 });
+await check('Tabelle: Start UND Ende tippen (Klick dazwischen), Enter speichert beide, ein ⌘Z stellt beide her', async () => {
+  const f = page.locator(`.tb-r[data-id="${enId}"]`);
+  const e0 = await f.locator('.c-end input').inputValue();
+  await f.locator('.c-start input').fill(plusTag(enV0));
+  await f.locator('.c-end input').click();
+  await f.locator('.c-end input').fill(plusTag(plusTag(e0)));
+  await f.locator('.c-end input').press('Enter');
+  await page.waitForTimeout(300);
+  const nach = await stand();
+  if (nach[enId][0] !== plusTag(enV0) || nach[enId][1] !== plusTag(plusTag(e0))) return 'gespeichert: ' + JSON.stringify(nach[enId]);
+  await undoOhneFeld();
+  return JSON.stringify(await stand()) === JSON.stringify(enS0) ? true : 'ein ⌘Z reichte nicht';
+});
 await check('Klick in eine andere Zeile verwirft den Entwurf — alter Wert, nichts gespeichert', async () => {
   const f = page.locator(`.tb-r[data-id="${enId}"] .c-start input`);
   await f.fill(plusTag(enV0));
@@ -1204,6 +1218,113 @@ await check('lehnt der Store ✓ ab, bleibt der Entwurf MARKIERT offen und nennt
   if (r.startWert !== '2026-07-13T09:00') return 'Feld zeigt ' + r.startWert;
   return r.editierbar ? true : 'weitere Eingabe wird ignoriert';
 });
+// Der Controller allein, mit echtem DOM, Eingabe nur per Tastatur und Mausklick — in
+// Firefox UND WebKit. WebKit feuert beim Tippen in datetime-local nur `input` (kein
+// `change`) und lässt `activeElement` nach einem Klick ins Nachbarfeld auf <body>.
+const probeEntwurf = async (pg) => {
+  const bau = (html) => pg.evaluate(async (h) => {
+    const { entwurfBinden } = await import('/js/entwurf.js');
+    document.body.querySelectorAll('.probe').forEach((x) => x.remove());
+    const host = document.createElement('div');
+    host.className = 'probe';
+    host.innerHTML = h;
+    document.body.append(host);
+    const grp = host.querySelector('.t');
+    const [st, en] = grp.querySelectorAll('input');
+    const stand0 = { start: '2026-07-13T08:00', end: '2026-07-13T10:00' };
+    st.value = stand0.start; en.value = stand0.end;
+    window.__log = { uebernommen: [], hinweise: [] };
+    entwurfBinden({ start: st, ende: en, gruppe: [grp], markiere: grp, popIn: grp, lesen: () => stand0,
+      onHinweis: (t) => window.__log.hinweise.push(t),
+      uebernehmen: (x) => { window.__log.uebernommen.push(x); return { ok: true }; } });
+  }, html);
+  const lies = () => pg.evaluate(() => ({ ...window.__log, markiert: !!document.querySelector('.probe .t.is-entwurf'), grund: document.querySelector('.probe .en-grund')?.textContent || '', okGesperrt: document.querySelector('.probe .en-ok')?.disabled }));
+  // Wie man in ein datetime-local tippt, hängt vom Browser ab: WebKit springt nicht von selbst zum nächsten
+  // Segment (Tab dazwischen, Folge TT.MM.JJJJ), Firefox springt selbst und ignoriert de-DE (MM/TT/JJJJ).
+  // Einmal mit «01.02.2026 09:00» ausprobieren, statt zu raten.
+  const folge = await pg.evaluate(() => { const i = document.createElement('input'); i.type = 'datetime-local'; i.id = 'folge'; document.body.append(i); }).then(async () => {
+    const versuch = async (teile, mitTab) => {
+      await pg.$eval('#folge', (i) => { i.value = ''; });
+      await pg.focus('#folge');
+      for (let k = 0; k < teile.length; k++) { await pg.keyboard.type(teile[k]); if (mitTab && k < teile.length - 1) await pg.keyboard.press('Tab'); }
+      return pg.$eval('#folge', (i) => i.value);
+    };
+    let r = null;
+    if ((await versuch(['01', '02', '2026', '09', '00'], true)) === '2026-02-01T09:00') r = { tab: true, us: false };
+    else if ((await versuch(['010220260900'], false)).startsWith('2026-01-02')) r = { tab: false, us: true };
+    else if ((await versuch(['010220260900'], false)).startsWith('2026-02-01')) r = { tab: false, us: false };
+    await pg.$eval('#folge', (i) => i.remove());
+    if (!r) throw new Error('Tippweg für datetime-local nicht ermittelbar');
+    return r;
+  });
+  const tippe = async (sel, datum, zeit) => {   // datum «TTMMJJJJ», zeit «HHMM»
+    const [t, m, j] = [datum.slice(0, 2), datum.slice(2, 4), datum.slice(4)];
+    const teile = [...(folge.us ? [m, t] : [t, m]), j, zeit.slice(0, 2), zeit.slice(2)];
+    await pg.focus(sel);
+    if (folge.tab) { for (let k = 0; k < teile.length; k++) { await pg.keyboard.type(teile[k]); if (k < teile.length - 1) await pg.keyboard.press('Tab'); } }
+    else await pg.keyboard.type(teile.join(''));
+  };
+  const html = '<div class="t"><input id="ps" type="datetime-local"><input id="pe" type="datetime-local"></div><input id="draussen">';
+  const out = {};
+  await bau(html);
+  await tippe('#ps', '14072026', '0900');
+  await pg.click('#pe');                                   // der Klick, der in WebKit den Fokus auf <body> setzt
+  await tippe('#pe', '14072026', '1200');
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(200);
+  out.beide = await lies();
+  await bau(html);
+  await tippe('#ps', '15072026', '0900');
+  await pg.click('#pe');
+  await tippe('#pe', '14072026', '1200');
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(200);
+  out.vorStart = await lies();
+  await bau(html);
+  await tippe('#ps', '14072026', '0900');
+  await pg.click('#draussen');
+  await pg.waitForTimeout(300);
+  out.draussen = await lies();
+  // Der WebKit-Fall deterministisch: Klick IN der Gruppe, danach fällt der Fokus auf <body>.
+  await bau(html);
+  await tippe('#ps', '14072026', '0900');
+  await pg.evaluate(() => { document.querySelector('#pe').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); document.activeElement.blur(); });
+  await pg.waitForTimeout(150);
+  out.bodyNachKlick = await lies();
+  // Enter liest ALLE ausstehenden Felder, nicht nur das fokussierte (kein `input`/`change` des Nachbarfelds nötig).
+  await bau(html);
+  await tippe('#ps', '14072026', '0900');
+  await pg.evaluate(() => { document.querySelector('#pe').value = '2026-07-14T12:00'; });   // Fokus bleibt im Start
+  await pg.keyboard.press('Enter');
+  await pg.waitForTimeout(200);
+  out.nachziehen = await lies();
+  return out;
+};
+const probePruefen = {
+  beide: (r) => (r.uebernommen.length !== 1 ? r.uebernommen.length + ' Übernahmen: ' + JSON.stringify(r.uebernommen)
+    : r.uebernommen[0].start !== '2026-07-14T09:00' || r.uebernommen[0].end !== '2026-07-14T12:00' ? 'falsche Werte ' + JSON.stringify(r.uebernommen[0]) : true),
+  vorStart: (r) => (r.uebernommen.length ? 'übernommen: ' + JSON.stringify(r.uebernommen)
+    : !r.markiert ? 'Entwurf nicht mehr markiert' : !r.grund ? 'kein Grund' : !r.okGesperrt ? '✓ nicht gesperrt' : true),
+  bodyNachKlick: (r) => (!r.markiert ? 'Entwurf nach Klick in der Gruppe (Fokus auf body) verworfen' : r.hinweise.length ? 'Hinweis «verworfen» trotz Klick in der Gruppe' : true),
+  nachziehen: (r) => (r.uebernommen.length !== 1 ? r.uebernommen.length + ' Übernahmen' : r.uebernommen[0].start !== '2026-07-14T09:00' || r.uebernommen[0].end !== '2026-07-14T12:00' ? 'falsche Werte ' + JSON.stringify(r.uebernommen[0]) : true),
+  draussen: (r) => (r.markiert ? 'Entwurf nach Klick außerhalb noch offen' : r.uebernommen.length ? 'übernommen' : !r.hinweise.length ? 'kein Hinweis' : true),
+};
+const wkBrowser = await webkit.launch();
+const probeSeiten = [
+  ['Firefox', await (await browser.newContext({ locale: 'de-DE', timezoneId: ZONE })).newPage()],
+  ['WebKit', await (await wkBrowser.newContext({ locale: 'de-DE', timezoneId: ZONE })).newPage()],
+];
+for (const [name, pg] of probeSeiten) {
+  await pg.route(BASE + '/_leer', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><body></body>' }));
+  await pg.goto(BASE + '/_leer');
+  let probe;
+  try { probe = await probeEntwurf(pg); } catch (e) { probe = { fehler: e.message }; }
+  for (const [k, titel] of [['beide', 'Enter übernimmt Start UND Ende (Klick dazwischen, nur Tastatur/Maus)'], ['vorStart', 'Enter bei Ende vor Start übernimmt nicht, Entwurf bleibt markiert mit Grund'], ['draussen', 'Klick auf ein Feld AUSSERHALB der Gruppe verwirft mit Hinweis'], ['bodyNachKlick', 'Klick in der Gruppe, Fokus fällt auf body (WebKit): Entwurf bleibt'], ['nachziehen', 'Enter liest auch ein Feld nach, das nicht fokussiert war']]) {
+    await check(`${name}: ${titel}`, async () => (probe.fehler ? 'Ausnahme: ' + probe.fehler : probePruefen[k](probe[k])));
+  }
+}
+await wkBrowser.close();
+await probeSeiten[0][1].context().close();
 await check('ein ⌘Z in einer ANDEREN Zeile wirft den offenen Entwurf nicht weg', async () => {
   const andere = await page.evaluate((i) => [...document.querySelectorAll('.tb-r:not(.is-parent) .c-title input')].find((x) => x.closest('.tb-r').dataset.id !== i && x.closest('.tb-r').querySelector('.tb-ico.tb-del')).closest('.tb-r').dataset.id, enId);
   const t = page.locator(`.tb-r[data-id="${andere}"] .c-title input`);
@@ -2996,35 +3117,36 @@ await check('Hülle setzen = ein Undo (Start und Ende zusammen)', async () => {
   if ((await stZeichen()) !== '⚠') return 'Status nach ⌘Z «' + (await stZeichen()) + '»';
   return true;
 });
-await check('Ende vor Start abgelehnt: Feld springt zurück, Toast, Store unverändert, kein Undo-Eintrag', async () => {
-  // Erst EINE angenommene Änderung (= ein Undo-Eintrag), dann die abgelehnte: ein
-  // einziges ⌘Z muss die angenommene zurücknehmen. Hätte die Ablehnung einen
+await check('Ende vor Start: Entwurf markiert, ✓ gesperrt mit Grund, Enter speichert nichts, Escape verwirft; kein Undo-Eintrag', async () => {
+  // Erst EINE angenommene Änderung (= ein Undo-Eintrag), dann die ungültige: ein
+  // einziges ⌘Z muss die angenommene zurücknehmen. Hätte der Versuch einen
   // Eintrag hinterlassen, bliebe das Ende nach dem ⌘Z auf dem neuen Wert stehen.
-  // (Der Vergleich «#undo gesperrt vorher/nachher» konnte nicht scheitern, sobald
-  // der Undo-Stapel nicht leer war.)
   const alt = await zrProjekt();
   await page.locator('#ein-ende').fill('2026-09-25T06:00');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
   const angenommen = await zrProjekt();
   if (angenommen.end !== '2026-09-25T06:00') return 'Vorbedingung: Ende ' + angenommen.end;
-  await page.waitForTimeout(4300);                       // der Toast von vorhin ist weg
-  if (await page.locator('#toast').isVisible()) return 'Vorbedingung: Toast noch sichtbar';
   await page.locator('#ein-ende').fill('2026-06-01T06:00');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
-  if ((await page.locator('#ein-ende').inputValue()) !== angenommen.end) return 'Feld zeigt «' + (await page.locator('#ein-ende').inputValue()) + '»';
-  if (await page.locator('#toast').isHidden()) return 'kein Toast';
+  if (!(await page.locator('.ein-zr-box.is-entwurf').count())) return 'Entwurf nicht mehr markiert';
+  if (!(await page.locator('.ein-zr-box .en-ok').isDisabled())) return '✓ nicht gesperrt';
+  if (!/nach dem Start|Ende/.test((await page.locator('.ein-zr-box .en-grund').textContent()) || '')) return 'Grund fehlt';
   const nach = await zrProjekt();
   if (JSON.stringify(nach) !== JSON.stringify(angenommen)) return 'Store hat sich verändert: ' + nach.start + ' – ' + nach.end;
+  await page.locator('#ein-ende').press('Escape');
+  await page.waitForTimeout(200);
+  if ((await page.locator('#ein-ende').inputValue()) !== angenommen.end) return 'Feld zeigt nach Escape «' + (await page.locator('#ein-ende').inputValue()) + '»';
+  if (await page.locator('.ein-zr-box.is-entwurf').count()) return 'Entwurf nach Escape offen';
   await undoOhneFeld();
   const zurueck = await zrProjekt();
-  return zurueck.end === alt.end ? true : 'ein ⌘Z stellt das Ende nicht zurück (' + zurueck.end + ' statt ' + alt.end + ') — die Ablehnung hat einen Undo-Eintrag hinterlassen';
+  return zurueck.end === alt.end ? true : 'ein ⌘Z stellt das Ende nicht zurück (' + zurueck.end + ' statt ' + alt.end + ') — der Versuch hat einen Undo-Eintrag hinterlassen';
 });
 await check('Zeitraum ändern lässt Vorgänge und Phasen stehen; Warnung folgt dem neuen Zeitraum', async () => {
   const alt = await zrProjekt();
-  await page.waitForTimeout(3500);
   await page.locator('#ein-ende').fill('2026-09-26T06:00');
-  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   const neu = await zrProjekt();
   if (neu.end !== '2026-09-26T06:00') return 'Ende ' + neu.end;
@@ -3033,6 +3155,80 @@ await check('Zeitraum ändern lässt Vorgänge und Phasen stehen; Warnung folgt 
   if (!(await page.locator('.ein-warn').isVisible())) return 'Warnung weg, obwohl der Start noch zu spät liegt';
   await undoOhneFeld();
   return (await zrProjekt()).end === alt.end ? true : 'Undo stellt das Ende nicht zurück';
+});
+await check('Projektzeitraum: Beginn UND Ende tippen zeigt ✓ ✗, Enter speichert beide als EIN ⌘Z, Escape verwirft', async () => {
+  const alt = await zrProjekt();
+  const plus = (v, d) => new Date(new Date(v + ':00Z').getTime() + d * 86400000).toISOString().slice(0, 16);
+  const nStart = plus(alt.start, 1), nEnde = plus(alt.end, 2);
+  // Escape zuerst: tippen, verwerfen, nichts gespeichert
+  await page.locator('#ein-start').fill(nStart);
+  await page.waitForTimeout(200);
+  if (!(await page.locator('.ein-zr-box.is-entwurf').count())) return 'Entwurf nach dem Tippen nicht markiert';
+  if (!(await page.locator('.ein-zr-box .en-ok').isVisible()) || !(await page.locator('.ein-zr-box .en-no').isVisible())) return '✓/✗ nicht sichtbar';
+  if (JSON.stringify(await zrProjekt()) !== JSON.stringify(alt)) return 'schon gespeichert';
+  await page.locator('#ein-start').press('Escape');
+  await page.waitForTimeout(150);
+  if ((await page.locator('#ein-start').inputValue()) !== alt.start || await page.locator('.ein-zr-box.is-entwurf').count()) return 'Escape hat nicht verworfen';
+  // Beginn tippen, ins Ende klicken, Ende tippen, Enter
+  await page.locator('#ein-start').fill(nStart);
+  await page.locator('#ein-ende').click();
+  await page.locator('#ein-ende').fill(nEnde);
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: join(here, 'shots', 'edit-zeitraum-entwurf.png') });
+  await page.locator('#ein-ende').press('Enter');
+  await page.waitForTimeout(300);
+  const neu = await zrProjekt();
+  if (neu.start !== nStart || neu.end !== nEnde) return 'Zeitraum ' + neu.start + ' – ' + neu.end + ' statt ' + nStart + ' – ' + nEnde;
+  if (await page.locator('.ein-zr-box.is-entwurf').count()) return 'Entwurf nach Enter offen';
+  await undoOhneFeld();
+  const zu = await zrProjekt();
+  if (zu.start !== alt.start || zu.end !== alt.end) return 'ein ⌘Z reichte nicht: ' + zu.start + ' – ' + zu.end;
+  // und das Feld ist danach wieder bedienbar (der Entwurf lebt weiter)
+  await page.locator('#ein-ende').fill(nEnde);
+  await page.locator('#ein-ende').press('Enter');
+  await page.waitForTimeout(300);
+  const nochmal = await zrProjekt();
+  await undoOhneFeld();
+  return nochmal.end === nEnde ? true : 'zweite Eingabe nicht übernommen: ' + nochmal.end;
+});
+await check('Projektzeitraum: Beginn NACH dem alten Ende (beide später) und beide früher werden angenommen (Reihenfolge im Batch)', async () => {
+  const alt = await zrProjekt();
+  const plus = (v, d) => new Date(new Date(v + ':00Z').getTime() + d * 86400000).toISOString().slice(0, 16);
+  for (const [name, ds, de] of [['später', 400, 410], ['früher', -400, -390]]) {
+    const nS = plus(alt.start, ds), nE = plus(alt.start, de);
+    await page.locator('#ein-ende').fill(nE);
+    await page.locator('#ein-start').fill(nS);
+    await page.locator('#ein-ende').fill(nE);
+    await page.locator('#ein-ende').press('Enter');
+    await page.waitForTimeout(300);
+    const neu = await zrProjekt();
+    if (neu.start !== nS || neu.end !== nE) return name + ': ' + neu.start + ' – ' + neu.end + ' statt ' + nS + ' – ' + nE;
+    await undoOhneFeld();
+    const zu = await zrProjekt();
+    if (zu.start !== alt.start || zu.end !== alt.end) return name + ': ein ⌘Z reichte nicht';
+  }
+  return true;
+});
+await check('Phase im Einrichten: Von UND Bis tippen, Enter speichert beide, ein ⌘Z stellt beide her', async () => {
+  const z = page.locator('#ei-ph-liste .ph-z').first();
+  const v0 = await z.locator('.ph-von').inputValue(), b0 = await z.locator('.ph-bis').inputValue();
+  const plus = (v, d) => new Date(new Date(v + ':00Z').getTime() + d * 86400000).toISOString().slice(0, 16);
+  await z.locator('.ph-von').fill(plus(v0, 1));
+  await z.locator('.ph-bis').click();
+  await z.locator('.ph-bis').fill(plus(b0, 1));
+  await z.locator('.ph-bis').press('Enter');
+  await page.waitForTimeout(1300);
+  const lies = () => page.evaluate(async () => {
+    const pers = await import('/js/persistence.js');
+    const repo = pers.createRepo(window.localStorage);
+    return repo.load(repo.getActive()).phases.map((p) => [p.start, p.end]);
+  });
+  const nach = await lies();
+  const hat = nach.some(([s2, e2]) => s2 === plus(v0, 1) && e2 === plus(b0, 1));
+  if (!hat) return 'nicht gespeichert: ' + JSON.stringify(nach);
+  await undoOhneFeld();
+  await page.waitForTimeout(1300);
+  return (await lies()).some(([s2, e2]) => s2 === v0 && e2 === b0) ? true : 'ein ⌘Z reichte nicht';
 });
 await check('Phasenliste und «Plan verschieben…» liegen im Bereich 2, nicht mehr in Projekt', async () => {
   const sek = (n) => page.locator(`[data-ein-tab="${n}"]`);
