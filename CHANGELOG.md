@@ -3,7 +3,7 @@
 Neueste Version oben. Gepflegt beim Versionswechsel (`node tools/version.mjs`),
 nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
-## Unveröffentlicht
+## 1.1.0 — 2026-11-30 — Enter übernimmt Datum (Safari), eigene Phasen-Arten
 
 - **Behoben (Schlussreview):** Eine Phase mit nicht mehr vorhandener Art (anderswo gelöscht) lässt sich wieder in Datum/Name ändern; das Auswahlfeld zeigt «⚠ … (gelöscht)». Der Projektzeitraum sendet nur Felder, die der Entwurf berührt oder mitverschoben hat. `entwurf.js` hat nur noch einen seitenweiten Klick-Hörer.
 - **Neu (Phasen-Arten):** Einrichten → Zeitraum & Phasen hat eine Liste «Phasen-Arten» mit «+ Phasen-Art»: eigene Arten (◆) stehen im Auswahlfeld jeder Phase, haben je eine eigene Farbe (sechs Töne in allen Themes), lassen sich umbenennen und sortieren; Löschen ist gesperrt, solange eine Phase sie nutzt. Der Export behält sie.
