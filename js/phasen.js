@@ -10,6 +10,7 @@
 // verschiedener Arten schon (Abbau beginnt, während die Show noch läuft).
 
 import { toMin, spanFehler } from './schedule.js';
+import { nachSort } from './ebene.js';
 
 export const PHASEN_ARTEN = [
   { id: 'planung',      label: 'Planung',      icon: '✎' },
@@ -19,8 +20,41 @@ export const PHASEN_ARTEN = [
   { id: 'abbau',        label: 'Abbau',        icon: '▼' },
 ];
 const ARTEN = new Set(PHASEN_ARTEN.map((a) => a.id));
-export const istPhasenArt = (a) => ARTEN.has(a);
-const artLabel = (art) => (PHASEN_ARTEN.find((a) => a.id === art) || {}).label || String(art);
+
+// Eigene Arten stehen im PLAN (`project.phasenArten`: {id, label, farbe 1..6, sort?})
+// und reisen im Export mit. Sie haben keine eingebaute Funktion (kein aufbauPhase,
+// keine Show-Tage) — nur Name, Farbplatz und Zeitraum. `state` ist ein Plan/Store-Zustand.
+const PHASEN_FARBEN = 6;
+const eigeneArten = (state) => (state && state.project && state.project.phasenArten) || [];
+
+/** Alle Arten: die eingebauten fünf (ohne `farbe`), dann die eigenen nach `sort`. */
+export function phasenArten(state) {
+  return [
+    ...PHASEN_ARTEN.map((a) => ({ ...a, eigen: false })),
+    ...nachSort(eigeneArten(state)).map((a) => ({ id: a.id, label: a.label, icon: '◆', farbe: a.farbe, eigen: true })),
+  ];
+}
+
+/** Ohne `state` nur die eingebauten (rückwärtskompatibel), mit `state` auch eigene. */
+export const istPhasenArt = (a, state) => ARTEN.has(a) || (!!state && eigeneArten(state).some((x) => x.id === a));
+const artLabel = (art, state) =>
+  (PHASEN_ARTEN.find((a) => a.id === art) || eigeneArten(state).find((a) => a.id === art) || {}).label || String(art);
+
+/** Farbplatz für die nächste eigene Art: der kleinste Platz 1..6, den am wenigsten Arten benutzen. */
+export function nextFarbe(eigene) {
+  const n = new Array(PHASEN_FARBEN + 1).fill(0);
+  for (const a of eigene || []) if (a.farbe >= 1 && a.farbe <= PHASEN_FARBEN) n[a.farbe]++;
+  let best = 1;
+  for (let f = 2; f <= PHASEN_FARBEN; f++) if (n[f] < n[best]) best = f;
+  return best;
+}
+
+/** Suffix für alle CSS-Klassen einer Phase: 'aufbau' … oder 'eigen-N'; Unbekanntes wie bisher 'aufbau'. */
+export function phasenFarbKlasse(art, state) {
+  if (ARTEN.has(art)) return art;
+  const e = eigeneArten(state).find((x) => x.id === art);
+  return e ? 'eigen-' + (e.farbe >= 1 && e.farbe <= PHASEN_FARBEN ? e.farbe : 1) : 'aufbau';
+}
 
 /** Die Art aus einem Altnamen erraten (Migration) — null, wenn nichts passt. */
 export function artAusName(name) {
@@ -34,7 +68,7 @@ export function artAusName(name) {
 }
 
 /** Beschriftung: der Name, sonst die Art. */
-export const phaseLabel = (p) => String(p.name || '').trim() || artLabel(p.art);
+export const phaseLabel = (p, state) => String(p.name || '').trim() || artLabel(p.art, state);
 
 /** Die früheste Phase der Art «aufbau» — dort beginnt, wohin neue Vorgänge und die Startansicht gehen. */
 export function aufbauPhase(phases) {
@@ -48,14 +82,14 @@ const ueberlappt = (a, b) => toMin(a.start) < toMin(b.end) && toMin(b.start) < t
  * Warum eine Phase nicht stehen darf — null = in Ordnung. `andere` sind die
  * übrigen Phasen (ohne diese selbst), gegen die die Überlappung gilt.
  */
-export function phaseFehler(p, andere = []) {
-  const name = `Phase «${phaseLabel(p)}»`;
-  if (!istPhasenArt(p.art)) return `${name}: Unbekannte Art «${p.art}».`;
+export function phaseFehler(p, andere = [], state) {
+  const name = `Phase «${phaseLabel(p, state)}»`;
+  if (!istPhasenArt(p.art, state)) return `${name}: Unbekannte Art «${p.art}».`;
   if (!p.start || !p.end) return `${name}: Start und Ende müssen gesetzt sein.`;
   const bad = spanFehler(p.start, p.end);
   if (bad) return `${name}: ${bad}`;
   const kollidiert = andere.find((o) => o.art === p.art && o.start && o.end && ueberlappt(p, o));
-  if (kollidiert) return `${name}: Überschneidet sich mit der Phase «${phaseLabel(kollidiert)}» (gleiche Art).`;
+  if (kollidiert) return `${name}: Überschneidet sich mit der Phase «${phaseLabel(kollidiert, state)}» (gleiche Art).`;
   return null;
 }
 
@@ -65,15 +99,15 @@ export function phaseFehler(p, andere = []) {
  * dieselbe Art geraten werden («Aufbau» + «Load-in»), dürfen sich überlappen —
  * der Import sperrte sonst Pläne aus, die vorher funktionierten.
  */
-export function phasenFehler(phases) {
+export function phasenFehler(phases, state) {
   const ids = new Set();
   const liste = phases || [];
   for (let i = 0; i < liste.length; i++) {
     const p = liste[i];
     if (!p || typeof p !== 'object') return 'Eine Phase ist kein Objekt.';
-    if (ids.has(p.id)) return `Phase «${phaseLabel(p)}»: Die id ${p.id} kommt mehrfach vor.`;
+    if (ids.has(p.id)) return `Phase «${phaseLabel(p, state)}»: Die id ${p.id} kommt mehrfach vor.`;
     ids.add(p.id);
-    const bad = phaseFehler(p, []);
+    const bad = phaseFehler(p, [], state);
     if (bad) return bad;
   }
   return null;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createStore } from '../js/store.js';
 import { migrate, serialize, deserialize } from '../js/persistence.js';
-import { PHASEN_ARTEN, artAusName, showTage, phasenHeute, phaseFehler, phasenFehler, aufbauPhase, phaseLabel } from '../js/phasen.js';
+import { phasenArten, phasenFarbKlasse, istPhasenArt, nextFarbe, PHASEN_ARTEN, artAusName, showTage, phasenHeute, phaseFehler, phasenFehler, aufbauPhase, phaseLabel } from '../js/phasen.js';
 import { toMin } from '../js/schedule.js';
 
 let pass = 0, fail = 0;
@@ -233,6 +233,98 @@ test('phaseLabel: Name, sonst Art; Show-Phasen ohne Name «Show»', () => {
 test('aufbauPhase: die früheste Phase der Art aufbau', () => {
   assert.equal(aufbauPhase(PH).id, 'a');
   assert.equal(aufbauPhase([]), undefined);
+});
+
+console.log('\nPhasen: eigene Arten');
+const G = { start: '2026-09-16T12:00', end: '2026-09-18T12:00' };
+test('addPhasenArt: id, farbe 1, zweite farbe 2, nach 6 wieder 1', () => {
+  const s = store();
+  const r = s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  assert.equal(r.ok, true); assert.equal(r.id, 'probe');
+  assert.deepEqual(s.state.project.phasenArten, [{ id: 'probe', label: 'Probe', farbe: 1 }]);
+  s.apply({ type: 'addPhasenArt', label: 'B' });
+  assert.equal(s.state.project.phasenArten[1].farbe, 2);
+  for (const n of ['C', 'D', 'E', 'F']) s.apply({ type: 'addPhasenArt', label: n });
+  assert.deepEqual(s.state.project.phasenArten.map((a) => a.farbe), [1, 2, 3, 4, 5, 6]);
+  s.apply({ type: 'addPhasenArt', label: 'G' });
+  assert.equal(s.state.project.phasenArten[6].farbe, 1);
+});
+test('nextFarbe: kleinster am wenigsten benutzter Platz', () => {
+  assert.equal(nextFarbe([]), 1);
+  assert.equal(nextFarbe([{ farbe: 1 }, { farbe: 1 }, { farbe: 2 }]), 3);
+  assert.equal(nextFarbe([1, 2, 3, 4, 5, 6, 1].map((farbe) => ({ farbe }))), 2);
+});
+test('addPhasenArt: doppelter Name (auch eingebaut) abgelehnt, nichts bleibt', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  const vor = JSON.stringify(s.state);
+  for (const l of ['probe', 'Aufbau', '', 'x'.repeat(41)]) assert.equal(s.apply({ type: 'addPhasenArt', label: l }).ok, false);
+  assert.equal(JSON.stringify(s.state), vor);
+});
+test('addPhase/setPhase mit eigener Art ok, mit unbekannter abgelehnt', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  assert.equal(s.apply({ type: 'addPhase', phase: { art: 'probe', ...G } }).ok, true);
+  assert.equal(s.apply({ type: 'addPhase', phase: { art: 'xyz', ...G } }).ok, false);
+  assert.equal(s.apply({ type: 'setPhase', id: s.state.phases[0].id, art: 'xyz' }).ok, false);
+  assert.equal(s.state.phases.length, 1);
+});
+test('removeAuswahl phasenArten: gesperrt solange benutzt («1 Phase»), danach frei', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  const id = s.apply({ type: 'addPhase', phase: { art: 'probe', ...G } }).id;
+  const r = s.apply({ type: 'removeAuswahl', liste: 'phasenArten', id: 'probe' });
+  assert.equal(r.ok, false); assert.match(r.error, /‹?«?Probe»? wird von 1 Phase benutzt/);
+  s.apply({ type: 'removePhase', id });
+  assert.equal(s.apply({ type: 'removeAuswahl', liste: 'phasenArten', id: 'probe' }).ok, true);
+  assert.equal(s.state.project.phasenArten.length, 0);
+});
+test('setAuswahlLabel: Phase behält art, Undo stellt Namen her', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  s.apply({ type: 'addPhase', phase: { art: 'probe', ...G } });
+  assert.equal(s.apply({ type: 'setAuswahlLabel', liste: 'phasenArten', id: 'probe', label: 'Generalprobe' }).ok, true);
+  assert.equal(s.state.phases[0].art, 'probe');
+  assert.equal(phaseLabel(s.state.phases[0], s.state), 'Generalprobe');
+  s.undo();
+  assert.equal(s.state.project.phasenArten[0].label, 'Probe');
+});
+test('setProjectField kann phasenArten nicht überschreiben', () => {
+  const s = store();
+  assert.equal(s.apply({ type: 'setProjectField', field: 'phasenArten', value: [] }).ok, false);
+});
+test('phasenArten(state) und phasenFarbKlasse', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  const a = phasenArten(s.state);
+  assert.deepEqual(a.slice(0, 5).map((x) => x.id), ['planung', 'vorbereitung', 'aufbau', 'show', 'abbau']);
+  assert.equal(a[0].farbe, undefined); assert.equal(a[0].eigen, false);
+  assert.deepEqual(a[5], { id: 'probe', label: 'Probe', icon: '◆', farbe: 1, eigen: true });
+  assert.equal(phasenFarbKlasse('show', s.state), 'show');
+  assert.equal(phasenFarbKlasse('probe', s.state), 'eigen-1');
+  assert.equal(phasenFarbKlasse('weg', s.state), 'aufbau');
+  assert.equal(istPhasenArt('probe'), false); assert.equal(istPhasenArt('probe', s.state), true);
+});
+test('eigene Art: Export→Import behält Art und Liste; ohne Liste Importfehler', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  s.apply({ type: 'addPhase', phase: { art: 'probe', ...G } });
+  const r = deserialize(serialize(s.state));
+  assert.ok(r.plan, r.error);
+  assert.equal(r.plan.phases[0].art, 'probe');
+  assert.equal(r.plan.project.phasenArten[0].label, 'Probe');
+  const ohne = JSON.parse(serialize(s.state)); delete ohne.project.phasenArten;
+  const r2 = deserialize(JSON.stringify(ohne));
+  // Art fällt auf Namenserkennung/aufbau zurück wie bisher (migrate löscht unbekannte Art)
+  assert.equal(r2.plan.phases[0].art, 'aufbau');
+});
+test('phaseFehler/phasenFehler mit state', () => {
+  const s = store();
+  s.apply({ type: 'addPhasenArt', label: 'Probe' });
+  const p = { id: 'x', art: 'probe', ...G };
+  assert.match(phaseFehler(p, []), /Unbekannte Art/);
+  assert.equal(phaseFehler(p, [], s.state), null);
+  assert.equal(phasenFehler([p], s.state), null);
 });
 
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);

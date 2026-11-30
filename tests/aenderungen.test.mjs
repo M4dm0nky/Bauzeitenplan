@@ -55,6 +55,15 @@ test('addRessource = 1 ressourcen.anlegen, plaene unverändert', () => {
   assert.deepEqual(zaehl(a, 'ressourcen'), { n: 1, a: 0, l: 0 });
   assert.deepEqual(zaehl(a, 'plaene'), { n: 0, a: 0, l: 0 });
 });
+test('addPhasenArt = plaene.aendern (phasenArten reist im Plan-Datensatz), sonst nichts', () => {
+  const s = createStore(AMK);
+  const vor = kl(s.state);
+  assert.equal(s.apply({ type: 'addPhasenArt', label: 'Probe' }).ok, true);
+  const a = aenderungen(vor, s.state);
+  assert.deepEqual(zaehl(a, 'plaene'), { n: 0, a: 1, l: 0 });
+  assert.deepEqual(zaehl(a, 'ressourcen'), { n: 0, a: 0, l: 0 });
+  assert.equal(zerlegen(s.state).plaene.get(s.state.project.id).phasenArten[0].label, 'Probe');
+});
 test('removeGewerk = Gewerk + Vorgänge + Verknüpfungen gelöscht', () => {
   const s = createStore(FEST);
   const vor = kl(s.state);

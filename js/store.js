@@ -13,7 +13,7 @@ import { topoSort, toMin, toDate, spanFehler, ohneTermin } from './schedule.js';
 import { MAX_SLOTS } from './palette.js';
 import { local } from './conflicts.js';
 import { RES_EINGEBAUT, RES_KATEGORIEN } from './res-katalog.js';
-import { phaseFehler, istPhasenArt } from './phasen.js';
+import { phaseFehler, istPhasenArt, PHASEN_ARTEN, nextFarbe } from './phasen.js';
 import { resStatusBereinigen } from './persistence.js';
 import { aenderungen, umkehren, anwenden, istLeer } from './aenderungen.js';
 import { statusGeaendert, zeitGleich } from './rechte.js';
@@ -51,6 +51,8 @@ const ABSCHNITTE_EINGEBAUT = [['setup', 'Setup'], ['show', 'Show']];
 const LISTEN = {
   punktTypen: { eingebaut: TYPEN_EINGEBAUT, taskFeld: 'punktTyp' },
   abschnitte: { eingebaut: ABSCHNITTE_EINGEBAUT, taskFeld: 'abschnitt' },
+  // Phasen-Arten werden von PHASEN (nicht Vorgängen) benutzt.
+  phasenArten: { eingebaut: PHASEN_ARTEN.map((a) => [a.id, a.label]), phasen: true, einheit: ['Phase', 'Phasen'] },
   ressourcen: { eingebaut: RES_EINGEBAUT.map((r) => [r.id, r.label]), zaehlt: (t, id) => (t.res || []).some((z) => z.rid === id) },
 };
 const abschnittOderArt = (L, id) => (L.eingebaut.find(([k]) => k === id) || [id, id])[1];
@@ -68,7 +70,7 @@ export function benutztVon(state, liste, id) {
   const L = LISTEN[liste];
   if (!L) return 0;
   const test = L.zaehlt ? (t) => L.zaehlt(t, id) : (t) => t[L.taskFeld] === id;
-  return (state.tasks || []).filter(test).length;
+  return (L.phasen ? (state.phases || []).filter((p) => p.art === id) : (state.tasks || []).filter(test)).length;
 }
 
 /** Kennt der Plan diesen Abschnitt — eingebaut oder selbst angelegt? */
@@ -182,7 +184,7 @@ function kaskadeIds(state, ids) {
 
 const ok = (extra = {}) => ({ ok: true, ...extra });
 
-// Die Felder, die setProjectField anfassen darf (id, punktTypen … haben eigene Befehle).
+// Die Felder, die setProjectField anfassen darf (id, punktTypen, phasenArten … haben eigene Befehle).
 const PROJEKT_FELDER = ['name', 'venue', 'timezone', 'start', 'end', 'adresse', 'anfahrt', 'kunde', 'kontakte', 'eingerichtet'];
 const err = (msg) => ({ ok: false, error: msg });
 
@@ -672,6 +674,19 @@ const HANDLERS = {
   },
 
   /**
+   * Eine eigene Phasen-Art anlegen (Probe, Soundcheck-Tag …). Steht im PLAN
+   * (`project.phasenArten`) und reist im Export mit. `farbe` 1..6: der Platz, den
+   * am wenigsten eigene Arten haben. Keine eingebaute Funktion (kein Aufbau, keine Show-Tage).
+   */
+  addPhasenArt(state, cmd) {
+    return neuerEintrag(state, {
+      feld: 'phasenArten', eingebaut: PHASEN_ARTEN.map((a) => [a.id, a.label]), praefix: 'pa',
+      fehlt: 'Die Art braucht einen Namen.', doppelt: 'Diese Art gibt es schon: ',
+      label: cmd.label, extra: { farbe: nextFarbe(state.project.phasenArten) },
+    });
+  },
+
+  /**
    * Einen eigenen Abschnitt anlegen (Load-in, Soundcheck, Aftershow …).
    *
    * Wie die Eintragsarten: im Plan, im Export, eingebaute nicht überschreibbar.
@@ -826,8 +841,9 @@ const HANDLERS = {
       ? `«${abschnittOderArt(L, cmd.id)}» ist fest eingebaut und lässt sich nicht löschen.`
       : 'Nicht gefunden: ' + cmd.id;
     const benutzt = benutztVon(state, cmd.liste, cmd.id);
+    const einheit = L.einheit || ['Zeiteintrag', 'Zeiteinträgen'];
     if (benutzt) {
-      return `«${eigene[i].label}» wird von ${benutzt} ${benutzt === 1 ? 'Zeiteintrag' : 'Zeiteinträgen'} benutzt.`;
+      return `«${eigene[i].label}» wird von ${benutzt} ${benutzt === 1 ? einheit[0] : einheit[1]} benutzt.`;
     }
     eigene.splice(i, 1);
     return ok();
@@ -867,7 +883,7 @@ const HANDLERS = {
     };
     state.phases ??= [];
     if (state.phases.some((x) => x.id === neu.id)) return 'Diese id gibt es schon: ' + neu.id;
-    const bad = phaseFehler(neu, state.phases);
+    const bad = phaseFehler(neu, state.phases, state);
     if (bad) return bad;
     state.phases.push(neu);
     return ok({ id: neu.id });
@@ -879,8 +895,8 @@ const HANDLERS = {
     const neu = { ...ph };
     for (const f of ['art', 'name', 'start', 'end']) if (cmd[f] !== undefined) neu[f] = cmd[f];
     if (cmd.name !== undefined) neu.name = String(cmd.name || '').trim();
-    if (!istPhasenArt(neu.art)) return 'Unbekannte Art: ' + neu.art;
-    const bad = phaseFehler(neu, state.phases.filter((x) => x.id !== ph.id));
+    if (!istPhasenArt(neu.art, state)) return 'Unbekannte Art: ' + neu.art;
+    const bad = phaseFehler(neu, state.phases.filter((x) => x.id !== ph.id), state);
     if (bad) return bad;
     Object.assign(ph, neu);
     return ok();

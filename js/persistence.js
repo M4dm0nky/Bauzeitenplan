@@ -94,6 +94,8 @@ export function migrate(plan) {
   // Ebenso die selbst angelegten Abschnitte (Load-in, Aftershow …). Sie sind
   // Etiketten am Eintrag; gefiltert wird weiter nach Setup und Show.
   if (!Array.isArray(p.project.abschnitte)) p.project.abschnitte = [];
+  // Eigene Phasen-Arten ({id,label,farbe,sort?}); Phasen darauf bleiben beim Import erhalten.
+  if (!Array.isArray(p.project.phasenArten)) p.project.phasenArten = [];
   // Und die selbst angelegten Bezeichnungen für Personal & Maschinen.
   if (!Array.isArray(p.project.ressourcen)) p.project.ressourcen = [];
   // Angaben der Einrichten-Seite. Ein Altplan ist eingerichtet: er hat schon
@@ -269,7 +271,7 @@ export function migrate(plan) {
   // ganzen Import bzw. den Sync-Download, obwohl der Rest des Plans in Ordnung ist.
   p.phases = Array.isArray(p.phases)
     ? p.phases.filter((ph) => phaseLesbar(ph)) : [];
-  p.phases.forEach((ph) => { if (ph.art && !istPhasenArt(ph.art)) delete ph.art; });
+  p.phases.forEach((ph) => { if (ph.art && !istPhasenArt(ph.art, p)) delete ph.art; });
   const phIds = new Set(p.phases.map((ph) => ph.id).filter(Boolean));
   p.phases.forEach((ph, i) => {
     if (!ph.art) ph.art = artAusName(ph.name) || 'aufbau';
@@ -439,7 +441,7 @@ function inhaltFehler(plan) {
   }
   // Phasen: ein Fehler lehnt den Import ab und nennt die Phase — dieselbe Haltung
   // wie bei Vorgängen (still reparieren hieße, ein Datum zu erfinden).
-  return phasenFehler(plan.phases);
+  return phasenFehler(plan.phases, plan);
 }
 
 const istObj = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
