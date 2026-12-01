@@ -21,6 +21,16 @@ onRecordDeleteRequest((e) => {
   e.next();
 }, ...PLAN_COLLS);
 
+// ── mitglieder: Mitgliedschaft des Chefs ist während der Sperre fest (Chef-Modus) ──────────────
+onRecordUpdateRequest((e) => {
+  require(`${__hooks}/hilfen.js`).pruefeMitglied(e);
+  e.next();
+}, "mitglieder");
+onRecordDeleteRequest((e) => {
+  require(`${__hooks}/hilfen.js`).pruefeMitglied(e);
+  e.next();
+}, "mitglieder");
+
 // ── users: Flags nur Superadmin, E-Mail nie über die API ────────────────────
 onRecordUpdateRequest((e) => {
   if (!e.hasSuperuserAuth()) {

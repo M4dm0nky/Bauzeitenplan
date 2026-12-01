@@ -6,8 +6,8 @@
 import { createStore, verschiebeZeit, SHIFT_MAX_TAGE, SHIFT_MAX_MIN } from './store.js';
 import { createRepo, serialize, deserialize } from './persistence.js';
 import { createPb, apiBasis, ERNEUERN_MS } from './pb.js';
-import { createServerPlan, listePlaene, ladeBackoff } from './server.js';
-import { rechteFehler, darfPlanAnlegen, darfMitglieder, darfBedarfStatus } from './rechte.js';
+import { createServerPlan, listePlaene, ladeBackoff, besitzMarke } from './server.js';
+import { rechteFehler, darfPlanAnlegen, darfMitglieder, darfBedarfStatus, darfChef } from './rechte.js';
 import { openMitglieder, openVerwaltung } from './mitglieder.js';
 import { anwenden, umkehren, aenderungen, istLeer, zerlegen, zusammensetzen } from './aenderungen.js';
 import { abgelaufenEntscheid, huellenKonflikte, eintragTitel, gruppen, fremdUebernehmen, ohne, meineBehalten, wiederherstellen, offeneSchluessel, uebernehmeOhneOffene } from './konflikt.js';
@@ -90,6 +90,13 @@ const tabPlanLies = () => { try { return sessionStorage.getItem(TAB_PLAN); } cat
 const tabPlanSetze = (id) => { try { sessionStorage.setItem(TAB_PLAN, id); } catch (e) { /* egal */ } };
 const tabPlanLoesche = () => { try { sessionStorage.removeItem(TAB_PLAN); } catch (e) { /* egal */ } };
 const lsSchreibe = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* Privatmodus: nur diese Sitzung */ } };
+const lsEntf = (k) => { try { localStorage.removeItem(k); } catch (e) { /* egal */ } };
+// Speicher der dauerhaften Warteschlange (Chef-Modus): werfen darf er, server.js fängt es ab.
+const lsSpeicher = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) };
+// Lokale Kopie des Chefs: wer, mit welcher Rolle, und bis zu welchem Eintrag der Warteschlange die Kopie sie schon enthält.
+const CHEFKOPIE = 'bzp_ck_';
+const QUEUE_KEY = 'bzp_q_';   // gespeicherte Warteschlange (server.js), Name der Web-Lock
+const ckLies = (id) => { try { return JSON.parse(lsLies(CHEFKOPIE + id)); } catch (e) { return null; } };
 
 const startAnsicht = () => {
   const q = new URLSearchParams(location.search);
@@ -139,18 +146,20 @@ function zuLogin(grund) {
 let abgelaufenFrage = false;
 async function frageAbgelaufen(n) {
   abgelaufenFrage = true;
+  const bleiben = chefIch();   // Chef-Modus: die Warteschlange steht dauerhaft im Speicher, sie geht nicht verloren
   const wahl = await askDialog({
     title: 'Anmeldung abgelaufen',
     message: [n === 1 ? 'Eine Änderung ist noch nicht gesendet.' : `${n} Änderungen sind noch nicht gesendet.`,
-      'Neu anmelden: Die Änderungen gehen verloren. Kopie ansehen: Der Stand bleibt sichtbar, ändern geht erst nach neuer Anmeldung.'],
+      bleiben ? 'Neu anmelden: Die Änderungen bleiben auf diesem Gerät gespeichert (Chef-Modus). Meldest du dich mit demselben Konto an und öffnest den Plan wieder, gehen sie raus; ein anderes Konto verwirft sie. Kopie ansehen: Der Stand bleibt sichtbar.'
+        : 'Neu anmelden: Die Änderungen gehen verloren. Kopie ansehen: Der Stand bleibt sichtbar, ändern geht erst nach neuer Anmeldung.'],
     buttons: [
-      { label: 'Neu anmelden (Änderungen gehen verloren)', value: 'login', danger: true },
-      { label: 'Kopie ansehen', value: 'kopie', primary: true },
+      bleiben ? { label: 'Neu anmelden', value: 'login', primary: true } : { label: 'Neu anmelden (Änderungen gehen verloren)', value: 'login', danger: true },
+      { label: 'Kopie ansehen', value: 'kopie', primary: !bleiben },
     ],
   });
   abgelaufenFrage = false;
   if (abgelaufenEntscheid(wahl) === 'kopie' && store) {
-    repo.save(store.state, { server: true });      // die ungesendeten Änderungen stehen im Store: in die lokale Kopie
+    if (!(chefIch() && !besitz)) repo.save(store.state, { server: true });      // (ein Chef-Tab ohne Besitz lässt die Kopie des Besitzers stehen) die ungesendeten Änderungen stehen im Store: in die lokale Kopie
     if (zeigeKopie('abgemeldet')) return;
   }
   zuLoginLaeuft = true;
@@ -203,17 +212,42 @@ async function open(planId, { still = false } = {}) {
       ],
     });
     if (wahl !== 'weg') return false;
+    server?.offenVerwerfen();   // «Verwerfen» gilt auch für die dauerhafte Warteschlange
   }
-  const srv = createServerPlan({ pb, planId });
+  const srv = createServerPlan({ pb, planId, speicher: lsSpeicher });
+  srv.besitzSetzen(false);   // die gespeicherte Warteschlange gehört erst dem Tab, der den Besitz bekommt (ein Tab je Plan)
   const r = await srv.laden();
   ladeGrund = r.ok ? null : r;
   if (!r.ok) { if (!still || r.abgemeldet) await ladeFehler(r); return false; }
+  // Gespeicherte Offline-Änderungen des Chefs (Neu laden/neu angemeldet): auf den Serverstand legen und zuerst senden.
+  // Hat inzwischen ein anderer die Sperre, gehen sie nie still verloren: Datei sichern oder bewusst verwerfen.
+  // Besitz der gespeicherten Warteschlange nur, wo es sie gibt oder ich Chef bin (sonst hält kein Tab ihn unnötig).
+  let besitzJetzt = false;
+  if (r.chef === meineId() || lsLies(QUEUE_KEY + planId)) {
+    besitzJetzt = await besitzAnfordern(planId, srv, 0);
+  }
+  const gespeichert = besitzJetzt ? srv.wiederherstellen() : [];
+  if (gespeichert.length) {
+    const serverStand = r.state;
+    r.state = legeAuf(serverStand, gespeichert);
+    if (r.chef && r.chef !== meineId()) {
+      // Exportiert wird der LOKALE Stand des Chefs (Kopie samt aller Offline-Änderungen), nicht der auf den Server gelegte
+      const k = ckLies(planId), kopie = k && k.u === meineId() ? repo.load(planId) : null;
+      const lokal = kopie ? legeAuf(kopie, gespeichert, k.bis || 0) : r.state;
+      await mitTimeout(ladeChefName(r.chef), 2500);
+      await frageOfflineVerloren(srv, lokal, gespeichert.length, chefName(r.chef));   // kehrt nur nach «Verwerfen» zurück
+      r.state = serverStand;
+    }
+  }
 
   const wechsel = !!store;
   const andereId = wechsel && store.state.project.id !== r.state.project.id;
-  schliesseServer();
+  schliesseServer(planId);   // der Besitz der Warteschlange (derselbe Plan) bleibt
   server = srv;
+  srv.besitzSetzen(besitz);
+  if (besitzHalter) besitzHalter.srv = srv;
   rolle = r.rolle;
+  chefId = r.chef || '';
   offline = false;
   kopieModus = null; clearTimeout(kopieWiederTimer);
   if (store) {
@@ -230,14 +264,46 @@ async function open(planId, { still = false } = {}) {
     store = createStore(r.state, storeOptionen());
     mount();
   }
-  stopAbo = srv.abonnieren(beiFremd);
+  stopAbo = srv.abonnieren(beiFremd, beiChef);
+  if (chefId) setzeChef(chefId);
   repo.setActive(r.state.project.id);   // wirft nie (persistence.js)
   tabPlanSetze(planId);
   refreshChrome();
   kopieSchreiben();
   syncNurAnsicht();
   paintSpeicher();
+  if (srv.offen.length) reihe(() => abgleichen(srv));   // wiederhergestellte Änderungen zuerst senden, dann den Stand laden
   return true;
+}
+
+// Eingereihte Änderungen (Warteschlange) lokal auf einen Stand legen. Was schon darin steckt (Konflikt «existiert/geändert»),
+// bleibt aus: so wird nichts doppelt angewendet. `abNr`: nur Einträge mit größerer Nummer.
+function legeAuf(state, eintraege, abNr = 0) {
+  let z = state;
+  for (const e of eintraege) {
+    if (e.nr <= abNr) continue;
+    const x = anwenden(z, e.aend);
+    if (x.ok) z = x.state;
+  }
+  return z;
+}
+// Die Offline-Änderungen des Chefs sind nicht übernehmbar (ein anderer ist jetzt Chef). Sie bleiben gespeichert,
+// bis der Nutzer entschieden hat: als Datei sichern (beliebig oft) oder verwerfen.
+let offlineFrageLaeuft = false;
+async function frageOfflineVerloren(srv, lokal, n, name) {
+  offlineFrageLaeuft = true;
+  try {
+    for (;;) {
+      const wahl = await askDialog({
+        title: 'Offline-Änderungen nicht übernommen',
+        message: [`Deine Offline-Änderungen (${n}) konnten nicht übernommen werden, weil ${name} jetzt bearbeitet.`,
+          'Mit «Als Datei sichern» behältst du deinen Stand als Datei (später über Import wieder da). «Verwerfen» löscht die Änderungen auf diesem Gerät.'],
+        buttons: [{ label: 'Als Datei sichern', value: 'datei', primary: true }, { label: 'Verwerfen', value: 'weg', danger: true }],
+      });
+      if (wahl === 'weg') { srv.offenVerwerfen(); return 'weg'; }
+      dateiLaden(serialize(lokal), lokal.project.name);
+    }
+  } finally { offlineFrageLaeuft = false; }
 }
 
 // Meldung zu einem gescheiterten Laden. Abgemeldet → Anmeldeseite.
@@ -353,6 +419,8 @@ function mount() {
   // Stromausfall wieder live sein, ohne dass jemand hinläuft.
   const wantLive = lsLies('bzp_live') === '1';
   $('live').onclick = () => setLive(!gantt.isLive);
+  $('chef').onclick = () => chefUmschalten();
+  syncChefAnzeige();
   $('vz-minus').onclick = () => setVersatz(gantt.versatz - 1);
   $('vz-plus').onclick = () => setVersatz(gantt.versatz + 1);
   // Nur `change`, nie zusätzlich `blur` — dieselbe Falle wie in der Tabelle.
@@ -556,11 +624,11 @@ const reihe = (fn) => { const p = ablauf.then(fn); ablauf = p.catch((e) => conso
 const gewerkName = (id) => store.state.gewerke.find((g) => g.id === id)?.name || id;
 const storeOptionen = () => ({
   // Dieselben Regeln wie der Server (js/rechte.js); der Server bleibt die Sicherheit.
-  pruefe: (vorher, nachher, aend) => rechteFehler(rolle, aend, vorher, gewerkName),
+  pruefe: (vorher, nachher, aend) => rechteFehler(rolle, aend, vorher, gewerkName, chefSperre()),   // Chef-Modus: ein anderer ist Chef → alles gesperrt
   // Undo/Redo ohne Leitungsrecht: der Bedarfsstatus kommt nicht zurück (Server würde ablehnen), siehe store.js
   undoOhneStatus: () => !!rolle && !darfBedarfStatus(rolle),
-  gesperrt: () => (!server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
-    : offline ? 'Offline – nur Ansicht'
+  gesperrt: () => (chefBeendenLaeuft ? 'Chef-Modus wird beendet …' : !server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
+    : offline && !chefOfflineDarf() ? (chefIch() ? 'Chef-Modus läuft in einem anderen Tab' : 'Offline – nur Ansicht')   // der Chef arbeitet offline weiter (Warteschlange, Chef-Modus)
       : rolle?.rolle === 'betrachter' ? 'Nur ansehen: du bist Betrachter.' : null),
 });
 
@@ -569,7 +637,7 @@ function speicherStand() {
   const n = (server ? server.offen.length : 0) + geparkt.length;
   if (konfliktOffen) return { s: 'wartet', t: `⚠ offen (${n + wartend})`, titel: 'Konflikt: Rückfrage offen' };
   if (wartend > 0) return { s: 'wartet', t: '⟳ sendet…', titel: 'Änderungen werden gesendet' };
-  if (n > 0 || offline) return { s: 'wartet', t: n ? `⚠ offen (${n})` : '⚠ offline', titel: offline ? 'Keine Verbindung – nur Ansicht' : 'Änderungen warten auf den Server' };
+  if (n > 0 || offline) return { s: 'wartet', t: n ? `⚠ offen (${n})` : '⚠ offline', titel: offline ? (chefOfflineDarf() ? 'Keine Verbindung – Chef-Modus: deine Änderungen werden beim nächsten Netz gesendet' : 'Keine Verbindung – nur Ansicht') : 'Änderungen warten auf den Server' };
   return { s: 'ok', t: '✓ gesendet', titel: 'Alles beim Server angekommen' };
 }
 function paintSpeicher() {
@@ -581,6 +649,7 @@ function paintSpeicher() {
   n.textContent = st.t;
   n.title = st.titel + (geparkt.length ? ' – anklicken, um den Konflikt zu klären' : '');
   n.setAttribute('aria-label', st.t.replace(/^\S+\s/, ''));
+  syncChefAnzeige();   // die Chef-Marke zählt die wartenden Änderungen mit
 }
 function setOffline(v) {
   if (offline === v) return;
@@ -600,7 +669,9 @@ const NUR_TEXT = {
   offline: '📡 Offline – nur Ansicht',
   betrachter: '👁 Nur ansehen',
   abgemeldet: '🔑 Anmeldung abgelaufen – lokale Kopie',
+  chefTab: '👑 Chef-Modus läuft in einem anderen Tab',
 };
+const nurText = (grund) => (grund === 'chef' ? `🔒 Gesperrt – ${chefName(chefId)} bearbeitet` : NUR_TEXT[grund]);
 // Die Marke «Offline» erscheint erst nach MARKE_MS ohne Verbindung (kurze Aussetzer flackern nicht);
 // bis dahin steht sie mit `visibility:hidden` (data-an="0") und hält ihren Platz. Alle anderen Gründe sofort.
 const MARKE_MS = 3000;
@@ -612,7 +683,7 @@ function setNurAnsicht(grund) {
     const warteGleich = grund === 'offline' && m.dataset.grund === 'offline';  // läuft schon: Timer nicht neu starten
     if (!warteGleich) { clearTimeout(markeTimer); markeTimer = null; }
     m.hidden = !grund;
-    m.textContent = grund ? NUR_TEXT[grund] : '';
+    m.textContent = grund ? nurText(grund) : '';
     m.dataset.grund = grund || '';
     if (grund === 'offline') {
       if (!warteGleich) {
@@ -623,8 +694,120 @@ function setNurAnsicht(grund) {
   }
   felderSperren(!!grund);
 }
-const nurAnsichtGrund = () => kopieModus || (offline ? 'offline' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
-const syncNurAnsicht = () => setNurAnsicht(nurAnsichtGrund());
+const nurAnsichtGrund = () => kopieModus || (offline && !chefOfflineDarf() ? (chefIch() ? 'chefTab' : 'offline') : chefSperre() ? 'chef' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
+const syncNurAnsicht = () => { setNurAnsicht(nurAnsichtGrund()); syncChefAnzeige(); };
+
+// ── Chef-Modus (#15) ─────────────────────────────────────────────────────────
+// Zustand: `chefId` (user-id des Chefs oder ''). Quellen: srv.laden() (open, ladeStand) und Realtime (srv.abonnieren, beiChef).
+// Gesperrt ist man, wenn ein ANDERER Chef ist (`chefSperre()`): Vorabprüfung in storeOptionen.pruefe, Grund 'chef' in
+// setNurAnsicht. Der Knopf #chef und die Marke #hd-chef gehören allein `syncChefAnzeige()`.
+let chefId = '';
+const chefNamen = new Map();   // user-id → Anzeigename (aus users, einmal je Chef geholt)
+const meineId = () => pb.auth?.record?.id || '';
+const nameVon = (u) => (u?.name || '').trim() || (u?.email || '').trim() || '';
+function chefName(id) {
+  if (!id) return '';
+  if (id === meineId()) return nameVon(pb.auth?.record) || 'du';
+  return chefNamen.get(id) || 'jemand anderes';
+}
+/** Ich bin Chef dieses (geöffneten) Plans: dann darf ich auch offline weiterarbeiten. */
+const chefIch = () => !!server && !!chefId && chefId === meineId();
+/** Offline darf nur der Chef ändern, und nur in dem Tab, der die gespeicherte Warteschlange besitzt. */
+const chefOfflineDarf = () => chefIch() && besitz;
+/** null (keine Sperre) | {name}: ein anderer ist Chef. */
+const chefSperre = () => (server && chefId && chefId !== meineId() ? { name: chefName(chefId) } : null);
+// Name des Chefs holen (einmal je Chef, bei Misserfolg bleibt nichts im Cache: der nächste setzeChef/ladeStand versucht es neu).
+const chefNameLaeuft = new Map();   // user-id → Promise des laufenden Lookups
+function ladeChefName(id) {
+  if (!id || id === meineId() || chefNamen.has(id)) return Promise.resolve();
+  if (!chefNameLaeuft.has(id)) {
+    const p = pb.liste('users', `id="${id.replace(/[^A-Za-z0-9_-]/g, '')}"`)
+      .then((r) => { const n = r.ok && nameVon(r.items?.[0]); if (n) chefNamen.set(id, n); })
+      .catch(() => {})
+      .finally(() => { chefNameLaeuft.delete(id); if (chefId === id) syncNurAnsicht(); });
+    chefNameLaeuft.set(id, p);
+  }
+  return chefNameLaeuft.get(id);
+}
+function setzeChef(id) {
+  chefId = id || '';
+  // Als Chef bleibt die Warteschlange dauerhaft gespeichert; sonst nur, solange noch etwas darin wartet (oder eine Rückfrage läuft).
+  if (server && !offlineFrageLaeuft) {
+    if (chefIch()) { server.dauerhaftSetzen(true); if (store) besitzAnfordern(store.state.project.id, server, 0); }
+    else if (!server.offen.length) {
+      server.dauerhaftSetzen(false);
+      if (besitz && store) lsEntf(CHEFKOPIE + store.state.project.id);   // nur der Besitzer räumt auf
+      besitzFreigeben();
+    }
+    if (chefIch()) kopieSpaeter();
+  }
+  ladeChefName(chefId);
+  syncNurAnsicht();
+}
+const mitTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+let chefLoest = false;      // ich löse den Chef-Modus gerade selbst (kein zweiter Toast durch das Realtime-Echo)
+let chefBeendenLaeuft = false;   // Beenden läuft: nichts mehr bearbeiten, damit nach der Sperre nichts durchrutscht
+let chefToastAm = 0;
+function syncChefAnzeige() {
+  const knopf = $('chef'), marke = $('hd-chef');
+  if (!knopf || !marke) return;
+  const ich = !!chefId && chefId === meineId();
+  const fremd = !!chefId && !ich;
+  knopf.hidden = !(server && (ich || darfChef(rolle)));
+  knopf.setAttribute('aria-pressed', String(ich));
+  knopf.disabled = offline || fremd;
+  knopf.title = offline ? 'Chef-Modus ein/aus nur mit Verbindung'
+    : fremd ? `${chefName(chefId)} ist Chef – nur er kann den Chef-Modus beenden`
+      : ich ? 'Chef-Modus beenden'
+        : 'Chef-Modus: nur du kannst den Plan ändern, alle anderen sehen ihn nur';
+  marke.hidden = !(server && ich);
+  if (server && ich) {
+    const n = server.offen.length + geparkt.length;
+    marke.textContent = offline && besitz ? `👑 Chef-Modus · offline – wird beim nächsten Netz gesendet${n ? ` (${n})` : ''}` : '👑 Chef-Modus';
+  }
+}
+async function chefUmschalten() {
+  const srv = server;
+  if (!srv || !store || offline) return;
+  const ich = !!chefId && chefId === meineId();
+  if (!ich) {
+    if (chefId) return;   // ein anderer ist Chef: Knopf ist gesperrt
+    const w = await askDialog({
+      title: 'Chef-Modus einschalten?',
+      message: ['Alle anderen können den Plan dann nur noch ansehen, bis du den Chef-Modus beendest.', 'Du kannst danach auch ohne Internet weiterarbeiten.'],
+      buttons: [{ label: 'Abbrechen', value: null }, { label: 'Chef-Modus einschalten', value: true, primary: true }],
+    });
+    if (!w || srv !== server) return;
+    const r = await srv.chefSetzen(true);
+    if (srv !== server) return;
+    if (!r.ok) { toast(r.error || 'Chef-Modus ließ sich nicht einschalten.', 'bad'); return; }
+    setzeChef(meineId());
+    toast('Chef-Modus an – alle anderen sehen nur noch');
+    return;
+  }
+  // Beenden: ungesendete Änderungen gehen zuerst raus, erst dann wird die Sperre gelöst.
+  chefBeendenLaeuft = true; chefLoest = true;
+  try { await chefBeenden(srv); } finally { chefBeendenLaeuft = false; chefLoest = false; }
+}
+async function chefBeenden(srv) {
+  if (srv.offen.length || wartend > 0 || geparkt.length) {
+    const w = await askDialog({
+      title: 'Chef-Modus beenden?',
+      message: ['Es gibt noch nicht gesendete Änderungen. Sie werden zuerst gesendet, dann endet der Chef-Modus.'],
+      buttons: [{ label: 'Abbrechen', value: null }, { label: 'Senden und beenden', value: true, primary: true }],
+    });
+    if (!w || srv !== server) return;
+    await reihe(async () => {});   // was gerade unterwegs ist, abwarten
+    if (srv.offen.length) await reihe(async () => { const e = await srv.wiederVerbunden(); await ergebnis(srv, e, e.aend); });
+    if (srv !== server) return;
+    if (srv.offen.length || geparkt.length) { toast('Die Änderungen ließen sich nicht senden – der Chef-Modus bleibt an.', 'bad'); return; }
+  }
+  const r = await srv.chefSetzen(false);
+  if (srv !== server) return;
+  if (!r.ok) { toast(r.error || 'Chef-Modus ließ sich nicht beenden.', 'bad'); return; }
+  setzeChef('');
+  toast('Chef-Modus beendet');
+}
 
 // Felder in Seitenpanel, Tabelle, Einrichten und Bedarf: Text schreibgeschützt, Auswahl gesperrt.
 // Sie werden bei jedem Neuaufbau neu gesetzt (MutationObserver in mount()).
@@ -650,6 +833,7 @@ function zeigeKopie(grund) {
     const plan = id ? repo.load(id) : null;
     if (!plan) return false;
     schliesseServer();
+    if (grund === 'offline' && chefOfflineStart(id, plan)) return true;
     kopieModus = grund;
     store = createStore(plan, storeOptionen());
     mount();
@@ -663,6 +847,102 @@ function zeigeKopie(grund) {
   clearTimeout(kopieWiederTimer);
   // Ohne Netz, aber angemeldet: regelmäßig prüfen, ob der Server wieder da ist.
   if (grund === 'offline') kopieWiederTimer = setTimeout(kopieWieder, WIEDER_MS * 3);
+  return true;
+}
+// ── Besitz der gespeicherten Warteschlange (ein Tab je Plan) ──────────────────
+// Mehrere Tabs desselben Browsers teilen `bzp_q_<plan>`. Nur der Tab mit dem Besitz schreibt, löscht, liest und sendet sie
+// (Web Locks, gehalten bis der Tab zu ist oder den Plan wechselt; frei → ein anderer Tab übernimmt: `besitzUebernehmen`).
+// Ohne Web Locks: Markierung `bzp_qo_<plan>` mit Herzschlag (6 s). Ohne Besitz arbeitet ein Chef offline nur lesend.
+let besitz = false;
+let besitzHalter = null;
+function besitzFreigeben() {
+  const h = besitzHalter;
+  besitzHalter = null; besitz = false;
+  server?.besitzSetzen(false);
+  if (!h) return;
+  try { h.ac.abort(); } catch (e) { /* egal */ }
+  try { h.frei?.(); } catch (e) { /* egal */ }
+}
+// → true, wenn dieser Tab den Besitz in `warteMs` bekommt (z. B. nach Neu laden gibt der alte Tab ihn gerade frei);
+// bekommt er ihn später, ruft das `besitzUebernehmen`.
+function besitzAnfordern(planId, srv, bis, warteMs = 1500) {
+  if (besitzHalter && besitzHalter.planId === planId) { besitzHalter.srv = srv; srv.besitzSetzen(besitz); return Promise.resolve(besitz); }
+  besitzFreigeben();
+  const h = { planId, srv, ac: new AbortController(), frei: null };
+  besitzHalter = h;
+  return new Promise((res) => {
+    let entschieden = false;
+    const t = setTimeout(() => { entschieden = true; res(false); }, warteMs);
+    const bekommen = () => {
+      if (besitzHalter !== h) return false;
+      clearTimeout(t);
+      besitz = true; h.srv.besitzSetzen(true);
+      kopieSpaeter();   // die Chef-Kopie (Nutzer, Rolle, Basis) gehört dem Besitzer: jetzt schreiben
+      if (!entschieden) { entschieden = true; res(true); } else besitzUebernehmen(h.srv, bis);
+      return true;
+    };
+    if (navigator.locks?.request) {
+      navigator.locks.request(QUEUE_KEY + planId, { ifAvailable: true }, (lock) => {
+        if (lock) { if (!bekommen()) return undefined; return new Promise((r) => { h.frei = r; }); }
+        navigator.locks.request(QUEUE_KEY + planId, { signal: h.ac.signal }, () => (bekommen() ? new Promise((r) => { h.frei = r; }) : undefined)).catch(() => {});
+        return undefined;
+      }).catch(() => { bekommen(); });
+    } else {
+      const key = 'bzp_qo_' + planId, tab = Math.random().toString(36).slice(2);
+      let hat = false, pruefend = false;
+      const lesen = () => { try { return JSON.parse(lsLies(key)); } catch (e) { return null; } };
+      const marke = () => lsSchreibe(key, JSON.stringify({ tab, t: Date.now() }));
+      const tick = () => {
+        if (besitzHalter !== h) return;
+        const st = besitzMarke(lesen(), tab, Date.now());
+        if (hat) {
+          if (st === 'fremd') {   // ein anderer Tab hat übernommen (gedrosselte Zeitgeber im Hintergrund): Besitz sofort abgeben
+            hat = false; besitz = false; h.srv.besitzSetzen(false);
+            syncNurAnsicht(); paintSpeicher();
+          } else marke();
+          return;
+        }
+        if (st === 'fremd' || pruefend) return;
+        marke(); pruefend = true;   // Start-Rennen (beide lesen «frei»): schreiben, kurz warten, nur bei eigener Markierung gilt der Besitz
+        setTimeout(() => { pruefend = false; if (besitzHalter === h && besitzMarke(lesen(), tab, Date.now()) === 'meins') { hat = true; bekommen(); } }, 300);
+      };
+      const iv = setInterval(tick, 2000);
+      h.frei = () => { clearInterval(iv); if (hat) lsEntf(key); };
+      tick();
+    }
+  });
+}
+// Dieser Tab ist (jetzt) Besitzer: die gespeicherte Warteschlange kommt zurück, wird lokal aufgelegt und gesendet.
+function besitzUebernehmen(srv, bis) {
+  if (srv !== server || !besitz) return;
+  const q = srv.wiederherstellen();
+  if (q.length && store) { const neu = legeAuf(store.state, q, bis || 0); if (!istLeer(aenderungen(store.state, neu))) store.applyRemote(neu); }
+  if (chefIch()) srv.dauerhaftSetzen(true);
+  syncNurAnsicht();
+  paintSpeicher();
+  if (srv.offen.length && !offline) reihe(() => abgleichen(srv));
+}
+
+// Start ohne Netz als Chef (Neu laden im Flugzeug): die Kopie öffnet bearbeitbar, die gespeicherte Warteschlange hängt
+// wieder dran und geht beim nächsten Netz zuerst raus (versucheWieder). true = geöffnet.
+function chefOfflineStart(id, plan) {
+  const ck = ckLies(id);
+  if (!ck || !ck.u || ck.u !== meineId() || !ck.rolle || !pb.istAngemeldet) return false;
+  const srv = createServerPlan({ pb, planId: id, speicher: lsSpeicher });
+  srv.besitzSetzen(false);
+  srv.standSetzen(ck.stand);     // die zuletzt GESEHENEN Fassungen sind die Basis (nicht die jetzige des Servers: sonst Überschreiben statt Konflikt)
+  server = srv; rolle = ck.rolle; chefId = ck.u; offline = true; kopieModus = null;
+  clearTimeout(kopieWiederTimer);
+  store = createStore(plan, storeOptionen());
+  mount();
+  stopAbo = srv.abonnieren(beiFremd, beiChef);
+  tabPlanSetze(id);
+  refreshChrome();
+  syncNurAnsicht();     // bis der Besitz da ist (Neu laden: der alte Tab gibt ihn gerade frei) nur lesend
+  paintSpeicher();
+  planeWieder();
+  // Die Kopie enthält die Einträge bis `bis` schon; nur was danach kam, kommt dazu (nichts doppelt).
+  besitzAnfordern(id, srv, ck.bis || 0).then((b) => { if (b) besitzUebernehmen(srv, ck.bis || 0); });
   return true;
 }
 async function kopieWieder() {
@@ -731,10 +1011,29 @@ function planeLimitWieder(srv) {
 // Antwort von senden/wiederVerbunden abarbeiten, bis alles gesendet oder bewusst offen ist.
 async function ergebnis(srv, r, eigene) {
   for (let i = 0; i < 20 && srv === server; i++) {
-    if (r.ok) { setOffline(false); limitRunden = 0; return; }
+    if (r.ok) { setOffline(false); limitRunden = 0; if (chefIch()) kopieSpaeter(); return; }   // die gemerkten Fassungen (Basis) ziehen nach
     if (r.abgemeldet) { zuLogin('401'); return; }
     if (r.offline) { setOffline(true); return; }       // bleibt in srv.offen, geht später raus
     if (r.limit) { planeLimitWieder(srv); return; }    // 429 hält an: bleibt in srv.offen («offen (n)»), nächster Versuch nach 15 s
+    if (r.chefGesperrt) {   // Chef-Modus: Änderung hinfällig (kein Konflikt, nicht offline). Sie und alles, was darauf aufbaut, wird zurückgenommen.
+      const warChef = chefIch() || srv.dauerhaftAn;   // ich WAR Chef (Offline-Änderungen; ein Realtime-Wechsel kann schneller sein als das 423): nie still verwerfen
+      if (warChef) offlineFrageLaeuft = true;
+      setzeChef(r.chefGesperrt.chef);
+      // Geparkte Konflikte beziehen sich auf den zurückgenommenen Stand: mit zurücknehmen und schließen.
+      const alle = [...geparkt.map((q) => q.aend), r.aend, ...srv.offen].filter(Boolean);
+      if (warChef) {
+        await mitTimeout(ladeChefName(r.chefGesperrt.chef), 2500);
+        const nein = await frageOfflineVerloren(srv, store.state, alle.length, chefName(r.chefGesperrt.chef));   // Datei sichern oder verwerfen
+        offlineFrageLaeuft = false;
+        if (nein !== 'weg' || srv !== server) return;
+      }
+      geparkt.length = 0;
+      srv.offenVerwerfen();
+      for (const a of alle.reverse()) zuruecknehmen(a);   // zuruecknehmen lädt den Serverstand nach
+      if (Date.now() - chefToastAm > 2500) { chefToastAm = Date.now(); toast('Plan gesperrt (Chef-Modus) – Änderung nicht gespeichert', 'bad', 6000); }   // einmal je Welle
+      paintSpeicher();
+      return;
+    }
     if (r.zuGross) {
       await askDialog({ title: 'Zu viele Änderungen auf einmal', message: ['Diese Änderung ist für einen Schritt zu groß und wurde nicht gesendet.', 'Sie wird hier zurückgenommen. Mach sie in kleineren Schritten.'], buttons: [{ label: 'OK', value: true, primary: true }] });
       zuruecknehmen(eigene);
@@ -854,6 +1153,20 @@ async function macheUndo(wieder) {
 // ── Fremdänderungen (Realtime) ──────────────────────────────────────────────
 // Mehrere Ereignisse (ein Batch eines anderen = viele Datensätze) in einem Schritt anwenden.
 let fremdListe = [], fremdTimer = null;
+// Realtime: der Chef hat gewechselt (Plan-Datensatz, rev unverändert).
+async function beiChef({ chef }) {
+  const war = chefId;
+  const srv = server;
+  setzeChef(chef);
+  if (chef && chef !== meineId()) {
+    await mitTimeout(ladeChefName(chef), 2500);   // erst den echten Namen, dann der Toast
+    if (srv === server && chefId === chef) toast(`${chefName(chef)} hat den Chef-Modus eingeschaltet – der Plan ist gesperrt`);
+  } else if (!chef) {
+    if (war && war === meineId()) { if (!chefLoest) toast('Chef-Modus wurde vom Superadmin beendet'); }   // selbst gelöst: der Aufrufer meldet es
+    else toast('Chef-Modus beendet – du kannst wieder bearbeiten');
+    nachladen();
+  }
+}
 function beiFremd(e) {
   fremdListe.push(e);
   if (!fremdTimer) fremdTimer = setTimeout(fremdAnwenden, 120);
@@ -908,8 +1221,9 @@ async function ladeStand(srv) {
   if (!l.ok) return;
   ladeVersuche = 0;
   rolle = l.rolle;          // eine geänderte Rolle gilt sofort (Mitglieder-Dialog, Einladung angenommen)
-  syncNurAnsicht();
+  setzeChef(l.chef);        // ruft syncNurAnsicht
   uebernehmeStand(l.state);   // Eingaben während des Ladens werden nicht überrollt
+  if (chefIch()) kopieSpaeter();
 }
 // Server-Stand anwenden, ohne Datensätze mit offener eigener Änderung zu überschreiben.
 function uebernehmeStand(serverStand) {
@@ -926,14 +1240,15 @@ async function planWeg() {
   showProjectDialog({ firstRun: true });
 }
 
-function schliesseServer() {
+function schliesseServer(behalteBesitzFuer = null) {
+  if (!(behalteBesitzFuer && besitzHalter?.planId === behalteBesitzFuer)) besitzFreigeben();
   if (stopAbo) { stopAbo(); stopAbo = null; }
   clearTimeout(fremdTimer); fremdTimer = null; fremdListe = []; gehalten.clear(); unterwegs.length = 0;
   clearTimeout(wiederTimer); wiederTimer = null;
   clearTimeout(limitTimer); limitTimer = null; limitRunden = 0;
   clearTimeout(ladeTimer); ladeTimer = null; ladeVersuche = 0;
   server?.beenden?.();     // ein laufender 429-Wiederversuch sendet nichts mehr
-  server = null; offline = false; rolle = null; kopieModus = null;
+  server = null; offline = false; rolle = null; kopieModus = null; chefId = '';
   geparkt.length = 0;
   syncNurAnsicht();
   paintSpeicher();
@@ -987,7 +1302,13 @@ function kopieSpaeter() { clearTimeout(kopieTimer); kopieTimer = setTimeout(kopi
 function kopieSchreiben() {
   clearTimeout(kopieTimer); kopieTimer = null;
   if (!store || !server || kopieAus) return;
+  // Ein Tab ohne Besitz schreibt die Kopie nicht, solange ein Chef-Modus läuft oder eine Schlange gespeichert ist: Inhalt und
+  // `bis`/`stand` (Besitzer) gehören zusammen, sonst fehlen der Kopie Einträge, die `bis` schon verspricht.
+  if (!besitz && (chefIch() || lsLies(QUEUE_KEY + store.state.project.id))) return;
   const r = repo.save(store.state, { server: true });
+  // Chef: wer ich bin und bis zu welchem Eintrag der Warteschlange die Kopie sie enthält (Start ohne Netz öffnet sie bearbeitbar)
+  // (nur der Besitzer der Warteschlange: andere Tabs schreiben `bis` und den Stand nie dazwischen)
+  if (chefIch() && besitz) lsSchreibe(CHEFKOPIE + store.state.project.id, JSON.stringify({ u: meineId(), rolle, bis: server.letzteNr, stand: server.standExport() }));
   if (!r.ok && !kopieGemeldet) { kopieGemeldet = true; toast('Die lokale Kopie (für den Druck) ließ sich nicht speichern: ' + r.error, 'bad', 8000); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && kopieTimer) kopieSchreiben(); });
@@ -996,6 +1317,7 @@ window.addEventListener('pagehide', () => { if (kopieTimer) kopieSchreiben(); })
 // Ungesendetes nicht stillschweigend verlieren.
 window.addEventListener('beforeunload', (e) => {
   if (!server || !(wartend || server.offen.length || geparkt.length)) return;
+  if (server.gesichert && !wartend && !geparkt.length) return;   // (gesichert = dieser Tab ist Besitzer UND das Schreiben gelang)   // Chef-Modus: die Warteschlange steht im Speicher, Neu laden verliert nichts
   e.preventDefault();
   e.returnValue = '';
 });
@@ -2082,7 +2404,9 @@ async function abmelden() {
       buttons: [{ label: 'Abbrechen', value: null, primary: true }, { label: 'Trotzdem abmelden', value: 'ja', danger: true }],
     });
     if (wahl !== 'ja') return;
+    server.offenVerwerfen();   // auch die dauerhafte Warteschlange (Chef-Modus): «gehen verloren» stimmt
   }
+  if (store) lsEntf(CHEFKOPIE + store.state.project.id);
   tabPlanLoesche();
   pb.abmelden();     // meldet «abgemeldet» → zuLogin (nicht zusätzlich weiterleiten)
 }
@@ -2108,7 +2432,7 @@ function mitgliederOeffnen() {
 }
 function verwaltungOeffnen() {
   if (!pb.auth?.record?.superadmin) return;
-  openVerwaltung({ pb, toast });
+  openVerwaltung({ pb, toast, askDialog });
 }
 
 function projektMenue() {

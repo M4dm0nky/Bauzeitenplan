@@ -34,7 +34,7 @@ blendet nur vorab aus. Im Projektmenü: «Mitglieder…» (einladen per E-Mail o
 Link, Rolle und Gewerke ändern, entfernen) und «Verwaltung…» (Superadmin: wer
 darf Pläne anlegen, alle Pläne).
 
-**Offline ist nur Ansicht.** Ohne Netz sperrt die App das Bearbeiten («📡 Offline –
+**Offline ist nur Ansicht, außer im Chef-Modus (siehe unten).** Ohne Netz sperrt die App das Bearbeiten («📡 Offline –
 nur Ansicht») und verbindet sich wieder von selbst; ein kurzer Abbruch der
 Live-Verbindung (der Server trennt nach 5 Minuten Ruhe) zählt erst nach 10 s als
 offline. Auch ein Start ohne Netz (oder bei gestörtem Server) zeigt die lokale
@@ -45,6 +45,23 @@ Tab desselben Browsers. Ein Fehler des Servers (5xx, 429, kein JSON) nimmt
 Änderungen nie zurück: sie bleiben offen und gehen später raus. Löschen darf einen
 Plan nur der Besitzer oder der Superadmin. **`print.html` liest diese lokale Kopie** — vor dem Drucken also
 die App einmal öffnen.
+
+**Chef-Modus: alleine ändern, auch ohne Netz.** Die Produktionsleitung (und der
+Besitzer) schaltet in der Kopfzeile «👑 CHEF» ein. Ab dann ändert nur noch sie den
+Plan; alle anderen sehen ihn weiter live, aber gesperrt («🔒 Gesperrt – Paula
+bearbeitet»). Der Server hält das durch, nicht nur die Oberfläche. Beenden: derselbe
+Knopf; ein Superadmin kann eine vergessene Sperre unter «Verwaltung…» lösen. Ein-
+und Ausschalten geht nur mit Verbindung.
+
+Der Sinn: **im Flugzeug oder im Funkloch weiterarbeiten.** Erst mit Netz den
+Chef-Modus einschalten, dann darfst du auch ohne Netz ändern. Die Kopfzeile zeigt
+«👑 Chef-Modus · offline – wird beim nächsten Netz gesendet (3)», die Zahl sind deine
+wartenden Änderungen. Sie bleiben auf dem Gerät gespeichert, auch wenn du die Seite
+neu lädst oder den Browser schließt. Sobald wieder Netz da ist, schickt die App sie
+von selbst los. Hat in der Zwischenzeit jemand anderes den Chef-Modus bekommen
+(z. B. weil der Superadmin die Sperre gelöst hat), fragt die App: «Als Datei
+sichern» (du behältst deinen Stand und kannst ihn später importieren) oder
+«Verwerfen». Öffnet auf demselben Rechner ein anderes Konto den Plan, verwirft die App die wartenden Offline-Änderungen des Chefs (geteilter Rechner). Hast du den Plan in mehreren Tabs offen, darf nur ein Tab offline ändern; die anderen zeigen «Chef-Modus läuft in einem anderen Tab». Ohne Chef-Modus bleibt Offline eine reine Ansicht.
 
 **Umstieg von der bisherigen Version:** Pläne, die die frühere Fassung nur in diesem
 Browser gespeichert hat, gehen nicht verloren. Abmelden löscht sie nicht. Nach der
@@ -484,7 +501,7 @@ Knopf gebaut — siehe **[docs/themes.md](docs/themes.md)**.
 | ✅ | «Einrichten» als eigene Seite (fünf Bereiche, geführter Erststart) · Tageswahl nur über Tage, die es gibt |
 | → | Drag & Drop der Balken im Gantt: Balken ziehen, Dauer ziehen |
 | | Ansichten & Export: öffentlicher Link, PDF/ICS |
-| ✅ | Online: PocketBase, Anmeldung, Rollen, Realtime, Mitglieder, Offline nur Ansicht (Branch `online`, Live nach Freigabe) |
+| ✅ | Online: PocketBase, Anmeldung, Rollen, Realtime, Mitglieder, Offline nur Ansicht (außer Chef-Modus) (Branch `online`, Live nach Freigabe) |
 
 **Zu den Vorlagen:** «Festival» ist abgenommener Praxisstand. Tour, Corporate und
 Messe sind entworfene Gerüste — richtige Gewerke und Meilensteine, aber keine

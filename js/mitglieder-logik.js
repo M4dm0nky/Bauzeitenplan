@@ -88,8 +88,9 @@ export function verwaltungListe({ users = [], plaene = [], mitglieder = [] }) {
   const zahl = new Map();
   for (const m of mitglieder) zahl.set(m.plan_id, (zahl.get(m.plan_id) || 0) + 1);
   const liste = plaene.map((p) => ({
-    plan_id: p.plan_id, name: p.daten?.name || '(ohne Namen)', venue: p.daten?.venue || '',
+    id: p.id, plan_id: p.plan_id, name: p.daten?.name || '(ohne Namen)', venue: p.daten?.venue || '',
     besitzer: p.besitzer ? anzeige(nach.get(p.besitzer)) : 'kein Besitzer', mitglieder: zahl.get(p.plan_id) || 0,
+    chef: p.chef ? anzeige(nach.get(p.chef)) : null, chefSeit: p.chef ? (p.chef_seit || '') : '',   // Chef-Modus: gesperrt, wenn chef gesetzt
   })).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   return { konten, plaene: liste };
 }
@@ -97,4 +98,11 @@ export function verwaltungListe({ users = [], plaene = [], mitglieder = [] }) {
 /** Eine Umschaltung des Flags `produktionsleitung`: nie am Superadmin (der darf ohnehin alles). */
 export function leitungSchalterGesperrt(konto) {
   return konto.superadmin ? 'Der Superadmin darf ohnehin Pläne anlegen.' : null;
+}
+
+/** «01.12.2026, 11:30» aus dem PocketBase-Zeitstempel («2026-12-01 10:30:00.000Z», UTC); leer/ungültig → ''. */
+export function chefSeitText(seit) {
+  const t = Date.parse(String(seit || '').replace(' ', 'T'));
+  if (isNaN(t)) return '';
+  return new Date(t).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }

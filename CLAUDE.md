@@ -1,6 +1,6 @@
 # Bauzeitenplan — Arbeitsanweisungen
 
-Gantt-Ablaufplan für die Veranstaltungsbranche. Vanilla JS, ES-Module, **kein Build-Step**. Mehrbenutzer-App gegen PocketBase 0.40.6: Anmeldung, Rollen, Realtime; offline nur Ansicht. Pläne leben auf dem Server, JSON-Export/-Import bleibt.
+Gantt-Ablaufplan für die Veranstaltungsbranche. Vanilla JS, ES-Module, **kein Build-Step**. Mehrbenutzer-App gegen PocketBase 0.40.6: Anmeldung, Rollen, Realtime; offline nur Ansicht, außer im Chef-Modus. Pläne leben auf dem Server, JSON-Export/-Import bleibt.
 
 **Test:** https://m4dm0nky.github.io/Bauzeitenplan/ (Branch `main`, API `api-test`) · **Live:** https://callboard.nyxlightwork.de (Branch `live`, API `api`) · **Repo:** M4dm0nky/Bauzeitenplan · **Version:** `node tools/version.mjs`
 
@@ -64,7 +64,9 @@ Details je Thema in `.claude/rules/` (Frontmatter `paths:`); dort stehen die Reg
 - Gantt-Darstellung, Achse, Zeilen, Beschriftung: `.claude/rules/gantt-darstellung.md`
 - Themes, Gewerk-Farben, Farbplätze: `.claude/rules/themes-farben.md`
 - Tabelle, Schiene, Einrichten, Knopfzahl: `.claude/rules/tabelle-einrichten.md`
-- Server, Rollen, Senden, Offline, Service Worker, Auslieferung: `.claude/rules/server-offline.md`
+- Server, Rollen, Senden, Offline, Service Worker: `.claude/rules/server-offline.md`
+- Auslieferung, Admin-Auftrag, Chef-Modus (Server, Sperre): `.claude/rules/server-admin.md`
+- Chef-Modus im Client (Knopf, Sperre, offline weiterarbeiten, dauerhafte Warteschlange): `.claude/rules/chef-modus.md`
 - Personal, Maschinen, Bereitstellung, Bedarf, `crew`: `.claude/rules/personal-maschinen.md`
 - Auswahllisten, Eintragsarten, Abschnitte verwalten: `.claude/rules/auswahllisten.md`
 - Untervorgänge, Warnungen/Abhaken, `migrate`, AMK-Plan: `.claude/rules/store-daten.md`

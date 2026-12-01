@@ -311,6 +311,48 @@ im Admin unter Collections → users → Mail templates (Texte deutsch, kein `/_
 
 Das Ergebnis bitte wie gewohnt in die Rückmeldung.
 
+## Nachtrag: Chef-Modus (Issue #15)
+
+Eine Migration und **beide** geänderten Hook-Dateien (`hilfen.js`, `main.pb.js`) kommen zusätzlich auf TEST und **erst nach
+deiner Rückmeldung** auf LIVE (die App mit dem Chef-Knopf wird erst nach dieser Rückmeldung ausgeliefert; ohne den Knopf
+ändert sich für Nutzer nichts). Neue Felder `plaene.chef` und `plaene.chef_seit`; ist `chef` gesetzt, lehnt der Server jedes
+Schreiben in den Planinhalt durch andere mit HTTP 423 «Plan gesperrt (Chef-Modus)» ab. Derselbe Container `$CT` und
+dieselbe Sicherung wie in Schritt 3 oben **vorher**:
+
+```bash
+cd /tmp/bzp-phase2     # die drei Dateien aus dem Repo (Branch feat/chef-modus bzw. main nach dem Merge)
+docker cp 1700000006_chef.js "$CT":/app/pb_migrations/
+# Reihenfolge wie oben: ERST hilfen.js, DANN main.pb.js (main.pb.js ist diesmal geändert: Mitglieder-Hooks)
+cp hilfen.js "$HOOKS/"
+cp main.pb.js "$HOOKS/"
+docker restart "$CT"
+docker logs --tail 50 "$CT" 2>&1 | grep -iE "error|panic|migrat"     # keine Fehler; «1700000006_chef.js» angewendet
+```
+
+Prüfen: `PB_SU_TOKEN=… node tools/verify-pb-regeln.mjs --gegen <api-url>` (Lesemodus, schreibt nie). Neu ist die Zeile
+«Migration 1700000006 wirkt: plaene hat chef und chef_seit» (✗ bei fehlender Migration; sie braucht das Superuser-Token).
+Die Prüfsummen (`sha256sum`) der drei Dateien bitte in die Rückmeldung, **erwartet** (Stand der Dateien im Repo, Commit
+dieses Nachtrags; weicht ein Wert ab, wurde eine andere Fassung kopiert):
+
+```
+9e535f2496806a4e5ba8d8ac1e7115c766198136792abe5129d1ee2777ec370a  1700000006_chef.js
+b2b23500272bed494d61e1f9032568af662d61e8e80fde8c6d9d723e084cef92  hilfen.js
+5e01caa06dc55144d6576ea6ddc365f3ce9132da841c758078ec93202b6dce77  main.pb.js
+```
+
+**Rückgängig** (in dieser Reihenfolge; in diesem Dokument ist kein Aufruf der PocketBase-Datei im Container festgehalten,
+darum hier ohne `migrate down`): erst die Datei entfernen, sonst wird sie beim nächsten Start erneut angewendet, dann die
+vorherigen Hook-Dateien zurückkopieren und neu starten:
+
+```bash
+docker exec "$CT" rm /app/pb_migrations/1700000006_chef.js
+cp <alte>/hilfen.js "$HOOKS/" && cp <alte>/main.pb.js "$HOOKS/"     # Stand aus der Sicherung bzw. dem Mailvorlagen-Nachtrag
+docker restart "$CT"
+```
+
+Die zwei Felder bleiben danach (harmlos, der alte Hook kennt sie nicht); sie ganz zu entfernen geht nur über die
+Sicherung von `pb_data` (Schritt 3) oder im Admin unter Collections → plaene → Felder löschen.
+
 ## Offen aus Phase 1 (unverändert)
 
 1. **Mailversand Live** (Resend, Variante A): bis dahin geht auf Live kein «Passwort vergessen». Einladungen

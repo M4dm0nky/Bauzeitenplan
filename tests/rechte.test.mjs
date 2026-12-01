@@ -1,5 +1,5 @@
 import { aenderungen } from '../js/aenderungen.js';
-import { rechteFehler, darfBearbeiten, darfMitglieder, darfPlanAnlegen } from '../js/rechte.js';
+import { rechteFehler, darfBearbeiten, darfMitglieder, darfPlanAnlegen, darfChef } from '../js/rechte.js';
 import { deserialize } from '../js/persistence.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -152,5 +152,24 @@ test('darfPlanAnlegen liest die users-Flags', () => {
   assert.equal(darfPlanAnlegen(null), false);
 });
 
+// ── Chef-Modus (#15) ────────────────────────────────────────────────────────
+test('darfChef: nur Besitzer und Produktionsleitung', () => {
+  for (const [k, e] of [['B', true], ['P', true], ['S', false], ['Bea', false], ['GL', false], ['Bet', false]]) assert.equal(darfChef(ROLLEN[k]), e, k);
+  assert.equal(darfChef(null), false);
+  // Superadmin: zählt die Mitgliedsrolle (Server: Besitzer oder Mitglied produktionsleitung, egal ob Superadmin)
+  assert.equal(darfChef({ rolle: 'superadmin', gewerke: [], planRolle: 'produktionsleitung' }), true);
+  assert.equal(darfChef({ rolle: 'superadmin', gewerke: [], planRolle: 'bearbeiter' }), false);
+});
+test('Chef-Sperre: fremder Chef lehnt jede Änderung ab, auch die der Leitung und des Superadmins', () => {
+  const chef = { name: 'Anna' };
+  for (const k of ['S', 'B', 'P', 'Bea', 'GL']) {
+    assert.equal(rechteFehler(ROLLEN[k], fremd, BASIS, name, chef), 'Plan gesperrt: Anna bearbeitet (Chef-Modus)', k);
+  }
+});
+test('Chef-Sperre: ohne Chef (null) oder ich bin der Chef (null) gilt die normale Prüfung; ohne Änderung kein Fehler', () => {
+  assert.equal(rechteFehler(ROLLEN.P, fremd, BASIS, name, null), null);
+  assert.equal(rechteFehler(ROLLEN.Bet, fremd, BASIS, name, null), 'Nur ansehen: du bist Betrachter.');
+  assert.equal(rechteFehler(ROLLEN.P, aenderungen(BASIS, kl(BASIS)), BASIS, name, { name: 'Anna' }), null);
+});
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);

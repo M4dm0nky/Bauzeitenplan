@@ -857,7 +857,7 @@ for (const pg of PAGES) {
 // Desktop UND Handy müssen dieselbe Zahl liefern: nichts fällt weg, nichts kommt dazu.
 {
   console.log('\nBEDIENELEMENTE (sichtbare button/input/select in .hd-bar)');
-  const SOLL = { bau: 17, show: 15 };   // inkl. #sync-state (Button seit Mehrbenutzer; war #save-state, ein Text)
+  const SOLL = { bau: 18, show: 16 };   // inkl. #chef (Besitzer, Chef-Modus) und #sync-state (Button seit Mehrbenutzer; war #save-state, ein Text)
   for (const [w, h] of [[1600, 950], [390, 844]]) for (const modus of ['bau', 'show']) {
     const m = await seite({ viewport: { width: w, height: h } }, 'klassentreffen-festival.json');
     let r;

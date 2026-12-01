@@ -3,6 +3,12 @@
 Neueste Version oben. Gepflegt beim Versionswechsel (`node tools/version.mjs`),
 nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
+## Unveröffentlicht
+
+- **Neu (Chef-Modus, Issue #15):** Die Produktionsleitung (und der Besitzer) kann einen Plan sperren: «👑 CHEF» in der Kopfzeile, danach ändert nur sie den Plan, alle anderen sehen ihn («🔒 Gesperrt – <Name> bearbeitet»). **Der Server setzt das durch** (`plaene.chef`/`chef_seit`, Migration `1700000006_chef.js` + Hooks, HTTP 423 «Plan gesperrt (Chef-Modus)», auch für den Superadmin). **Server-Teil: der Admin muss Migration und Hooks einspielen** (`docs/admin-auftrag-online-phase2.md`, Nachtrag «Chef-Modus»), erst danach die App ausliefern. Einschalten und Beenden nur mit Verbindung; der Superadmin löst eine fremde Sperre unter «Verwaltung…».
+- **Neu (offline weiterarbeiten, nur als Chef):** Wer Chef ist, arbeitet ohne Netz weiter. Die Änderungen warten in einer **dauerhaften Warteschlange** (`localStorage` `bzp_q_<plan>`), überstehen Neu laden und Browser-Neustart und gehen beim nächsten Netz zuerst raus. Marke «👑 Chef-Modus · offline – wird beim nächsten Netz gesendet (n)». Hat inzwischen jemand anderes die Sperre, gehen die Offline-Änderungen nie still verloren: Rückfrage «Als Datei sichern» oder «Verwerfen». Alle anderen bleiben offline bei «Nur Ansicht». Die gespeicherte Warteschlange gehört genau einem Tab je Plan (Web Locks), die Basis-rev bleibt über einen Neustart ohne Netz erhalten (fremde Änderungen werden Konflikt, nie still überschrieben), eine verlorene Antwort gilt beim Wiederherstellen nicht als Konflikt.
+- **Prüfung:** `verify-mehrbenutzer` Abschnitte `CHEF_ONLINE` und `CHEF_OFFLINE`, `verify-pb-regeln` Abschnitt `CHEF`, Unit-Tests für die Warteschlange (`tests/server.test.mjs`), Regeln `chef-modus.md` und `server-admin.md`.
+
 ## 1.1.1 — 2026-12-01 — Neu laden bleibt im Plan
 
 - **Behoben:** Neu laden im selben Tab (⌘R, Versionswechsel, Zurück/Vor) öffnet den Plan des Tabs wieder statt des Projektdialogs. Ein neuer Tab oder Browserstart zeigt weiter den Dialog. Merker: `sessionStorage bzp_tab_plan`. Prüfung `NEU_LADEN` in `verify-mehrbenutzer`.

@@ -447,6 +447,15 @@ body { margin: 0; }
 .hd-offline[hidden] { display: none; }
 /* Entprellt: der Platz ist reserviert, die Marke erscheint erst nach 3 s ohne Verbindung (kein Flackern, kein Sprung). */
 .hd-offline[data-an="0"] { visibility: hidden; }
+/* Chef-Modus (#15): Marke beim Chef und gedrückter Knopf in Violett (eigene Farbe, nicht Statusgelb/-grün). Einziger Schreiber: app.js syncChefAnzeige(). */
+:root { --chef-bg: #6a3fc4; --chef-t: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) { --chef-bg: #b79cf2; --chef-t: #1b1a17; } }
+:root[data-theme="dark"] { --chef-bg: #b79cf2; --chef-t: #1b1a17; }
+:root[data-theme="light"] { --chef-bg: #6a3fc4; --chef-t: #ffffff; }
+.hd-chef { white-space: nowrap; line-height: 1; font-weight: 600; font-size: 13px; padding: 2px 7px; color: var(--chef-t); background: var(--chef-bg); border: 1px solid var(--chef-bg); }
+.hd-chef[hidden] { display: none; }
+#chef[aria-pressed="true"] { background: var(--chef-bg); color: var(--chef-t); border-color: var(--chef-bg); }
+#chef[hidden] { display: none; }
 /* body.nur-ansicht (setNurAnsicht): nichts, was ändern würde, sieht bedienbar aus */
 body.nur-ansicht .bz-link, body.nur-ansicht .bz-grip { visibility: hidden; }
 body.nur-ansicht .bz-bar, body.nur-ansicht .bz-ms { cursor: default; }

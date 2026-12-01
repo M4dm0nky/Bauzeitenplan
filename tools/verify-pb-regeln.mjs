@@ -835,6 +835,9 @@ export async function GEGEN(url, { suToken = '' } = {}) {
     ok(rl.enabled === true, 'Rate Limiting ist an (Einstellung des Admins, die Migration fasst es nicht an)');
     const url2 = s.body.meta?.appURL || '';
     ok(/^https?:\/\/.+\/$/.test(url2), 'Application URL gesetzt, mit Schrägstrich am Ende', url2);
+    const pc = await api(pb, suToken, 'GET', '/api/collections/plaene');
+    const felder = (pc.body?.fields || []).map((f) => f.name);
+    ok(pc.status === 200 && felder.includes('chef') && felder.includes('chef_seit'), 'Migration 1700000006 wirkt: plaene hat chef und chef_seit', pc.status === 200 ? 'Felder: ' + felder.join(', ') : `Status ${pc.status}`);
     const uc = await api(pb, suToken, 'GET', '/api/collections/users');
     if (ok(uc.status === 200, 'users-Collection lesbar (Mailvorlagen)', `Status ${uc.status}`)) pruefeVorlagen(uc.body);
   } else {
@@ -842,7 +845,115 @@ export async function GEGEN(url, { suToken = '' } = {}) {
   }
 }
 
-const ABSCHNITTE = { SCHEMA, REV, GEWERKELEITER, STATUS, KONTEN, EINLADUNG, BESITZER, KONSISTENZ, DATEN, LOESCHEN, SERVERPLAN, RATELIMIT };
+// Chef-Modus (Issue #15): wer sperrt, bearbeitet allein; Server erzwingt es (423), auch gegen den Superadmin.
+async function CHEF(pb) {
+  console.log('— CHEF (Chef-Modus: Sperre durch den Server)');
+  const { k } = await grundaufbau(pb);
+  const plan = (await pb.su('GET', `/api/collections/plaene/records?filter=${encodeURIComponent('plan_id="planA"')}`)).body.items[0];
+  const planUrl = `/api/collections/plaene/records/${plan.id}`;
+  const vid = (await gib(pb, 'vorgaenge', 'planA', 'e1')).id;
+  const vUrl = `/api/collections/vorgaenge/records/${vid}`;
+  let vrev = 1;
+  const setze = (n, wert) => api(pb, k[n].token, 'PATCH', planUrl, { chef: wert === true ? k[n].id : wert });
+  const gesperrt = (r, t) => ok(r.status === 423 && /Plan gesperrt \(Chef-Modus\)/.test(String(r.body?.message)) && r.body?.data?.code?.code === 'chef', `${t} → 423 «Plan gesperrt (Chef-Modus)»`, `Status ${r.status} ${JSON.stringify(r.body).slice(0, 200)}`);
+  const verboten = (r, t) => ok(r.status === 403, `${t} → 403`, `Status ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
+  const holePlan = async () => (await pb.su('GET', planUrl)).body;
+  const neuVorgang = (n, eid) => api(pb, k[n].token, 'POST', '/api/collections/vorgaenge/records', { plan_id: 'planA', eid, gewerk: 'g1', daten: { titel: eid }, pos: 5 });
+
+  // Ausgangslage: frei
+  let p = await holePlan();
+  ok((p.chef || '') === '' && (p.chef_seit || '') === '', 'Plan startet ohne Chef (Felder chef, chef_seit da, leer)', JSON.stringify(p).slice(0, 200));
+  // Wer nicht sperren darf
+  verboten(await setze('bearb', true), 'bearb sperrt');
+  for (const n of ['betr', 'gwl', 'fremd']) verboten4(await setze(n, true), `${n} sperrt`); // Regel (404) oder Hook (403)
+  ok((await holePlan()).chef === '', 'nach den Fehlversuchen weiter frei');
+  verboten(await api(pb, k.pl.token, 'PATCH', planUrl, { chef: k.bearb.id }), 'pl setzt einen ANDEREN als Chef');
+  verboten(await setze('super', true), 'Superadmin (weder Besitzer noch PL-Mitglied) sperrt');
+  status(await api(pb, k.pl.token, 'PATCH', planUrl, { chef: k.pl.id, daten: { name: 'x' }, rev: 1 }), 400, 'sperren und Inhalt im selben Schreibvorgang');
+
+  // pl sperrt
+  const s1 = await setze('pl', true);
+  ok(s1.ok && s1.body.chef === k.pl.id, 'pl (Besitzer) sperrt', `Status ${s1.status} ${JSON.stringify(s1.body).slice(0, 200)}`);
+  p = await holePlan();
+  ok(p.chef === k.pl.id && !!p.chef_seit && Date.now() - Date.parse(p.chef_seit.replace(' ', 'T')) < 60000, 'chef_seit serverseitig gesetzt', String(p.chef_seit));
+  ok(p.rev === 1, 'Sperren ändert rev nicht (Chef-Wechsel läuft ohne rev-Prüfung)', `rev ${p.rev}`);
+
+  // alle anderen: Inhalt gesperrt (423), auch Superadmin
+  for (const n of ['bearb', 'plmit', 'super']) {
+    gesperrt(await patch(pb, k, n, 'vorgaenge', vid, { daten: { x: 9 }, rev: vrev }), `${n} ändert Vorgang`);
+    gesperrt(await neuVorgang(n, 'x_' + n), `${n} legt Vorgang an`);
+    gesperrt(await loesche(pb, k, n, 'vorgaenge', vid, vrev), `${n} löscht Vorgang`);
+  }
+  gesperrt(await patch(pb, k, 'gwl', 'vorgaenge', vid, { daten: { x: 9 }, rev: vrev }), 'gwl ändert Vorgang');
+  gesperrt(await patch(pb, k, 'plmit', 'gewerke', (await gib(pb, 'gewerke', 'planA', 'g1')).id, { daten: { name: 'Neu' }, rev: 1 }), 'plmit ändert Gewerk');
+  gesperrt(await patch(pb, k, 'plmit', 'plaene', plan.id, { daten: { name: 'Neu' }, rev: 1 }), 'plmit ändert Plan-Daten');
+  const bb = await batch(pb, k.bearb.token, [post('vorgaenge', { plan_id: 'planA', eid: 'bx', gewerk: 'g1', daten: {}, pos: 5 })]);
+  ok(bb.status >= 400 && !(await gib(pb, 'vorgaenge', 'planA', 'bx')), 'bearb: Batch wird abgelehnt, nichts angelegt', `Status ${bb.status} ${JSON.stringify(bb.body).slice(0, 200)}`);
+  verboten4(await patch(pb, k, 'betr', 'vorgaenge', vid, { daten: { x: 9 }, rev: vrev }), 'betr ändert Vorgang');
+  ok((await gib(pb, 'vorgaenge', 'planA', 'e1')).rev === vrev, 'Vorgang blieb unverändert');
+  // Mitglieder-Verwaltung bleibt frei (nicht Planinhalt)
+  const mit = await api(pb, k.pl.token, 'POST', '/api/collections/mitglieder/records', { plan_id: 'planA', user_id: k.kandidat.id, rolle: 'betrachter', gewerke: [] });
+  ok(mit.ok, 'Mitglieder anlegen bleibt möglich (nicht gesperrt)', `Status ${mit.status}`);
+
+  // Mitgliedschaft des Chefs ist während der Sperre fest (pl ist Besitzer, nicht Mitglied: erst plmit zum Chef machen kommt weiter unten)
+  const mrow = async (n) => (await pb.su('GET', `/api/collections/mitglieder/records?filter=${encodeURIComponent(`plan_id="planA" && user_id="${k[n].id}"`)}`)).body.items[0];
+  const mBearb = await mrow('bearb');
+  ok((await patch(pb, k, 'pl', 'mitglieder', mBearb.id, { gewerke: ['g1'] })).ok, 'andere Mitglieder ändern bleibt während der Sperre möglich');
+  // Übernehmen / Lösen durch Unberechtigte
+  verboten(await setze('plmit', true), 'zweiter PL übernimmt');
+  verboten(await setze('plmit', ''), 'zweiter PL löst');
+  verboten(await setze('bearb', ''), 'bearb löst');
+  verboten4(await setze('gwl', ''), 'gwl löst');
+  verboten(await api(pb, k.pl.token, 'PATCH', planUrl, { chef: k.plmit.id }), 'Chef reicht Sperre direkt weiter');
+  ok((await holePlan()).chef === k.pl.id, 'Chef unverändert');
+
+  // Chef arbeitet normal
+  const w1 = await patch(pb, k, 'pl', 'vorgaenge', vid, { daten: { x: 2 }, rev: vrev });
+  ok(w1.ok && w1.body.rev === 2, 'Chef ändert Vorgang (rev wie gewohnt)', `Status ${w1.status}`); vrev = 2;
+  status(await patch(pb, k, 'pl', 'vorgaenge', vid, { daten: { x: 3 }, rev: 1 }), 409, 'Chef mit altem rev → 409 (rev gilt weiter)');
+  const n1 = await neuVorgang('pl', 'cx1');
+  ok(n1.ok, 'Chef legt Vorgang an', `Status ${n1.status}`);
+  ok((await patch(pb, k, 'pl', 'plaene', plan.id, { daten: { name: 'Chefplan' }, rev: 1 })).ok, 'Chef ändert Plan-Daten (rev 1 → 2)');
+  ok((await loesche(pb, k, 'pl', 'vorgaenge', n1.body.id, 1)).ok, 'Chef löscht Vorgang');
+
+  // Superadmin: nur chef leeren
+  const sx = await api(pb, k.super.token, 'PATCH', planUrl, { chef: '', daten: { name: 'Super' } });
+  ok(sx.status >= 400 && (await holePlan()).chef === k.pl.id, 'Superadmin: leeren + Inhalt ändern zugleich → abgelehnt', `Status ${sx.status}`);
+  const sl = await api(pb, k.super.token, 'PATCH', planUrl, { chef: '' });
+  ok(sl.ok, 'Superadmin löst die Sperre', `Status ${sl.status} ${JSON.stringify(sl.body).slice(0, 200)}`);
+  p = await holePlan();
+  ok(p.chef === '' && !p.chef_seit, 'nach dem Lösen: chef und chef_seit leer', JSON.stringify(p).slice(0, 200));
+
+  // nach dem Lösen schreiben alle wieder
+  const sch = async (n, text) => { const r = await patch(pb, k, n, 'vorgaenge', vid, { daten: { x: text }, rev: vrev }); if (r.ok) vrev++; ok(r.ok, `${text}: ${n} schreibt wieder`, `Status ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`); };
+  for (const n of ['bearb', 'gwl', 'plmit', 'super', 'pl']) await sch(n, 'frei');
+
+  // zweiter Durchgang: ein PL-Mitglied sperrt (nicht der Besitzer)
+  const s2 = await setze('plmit', true);
+  ok(s2.ok && s2.body.chef === k.plmit.id, 'plmit (Mitglied «produktionsleitung») sperrt', `Status ${s2.status}`);
+  gesperrt(await patch(pb, k, 'pl', 'vorgaenge', vid, { daten: { x: 5 }, rev: vrev }), 'Besitzer schreibt, während plmit Chef ist');
+  verboten(await setze('pl', ''), 'Besitzer löst fremde Sperre');
+  verboten(await setze('pl', true), 'Besitzer übernimmt');
+  gesperrt(await api(pb, k.pl.token, 'DELETE', `${planUrl}?rev=${(await holePlan()).rev}`), 'Besitzer löscht den ganzen Plan, während plmit Chef ist');
+  ok(!!(await gib(pb, 'vorgaenge', 'planA', 'e1')), 'Plan und Inhalte noch da');
+  const mPl = await mrow('plmit');
+  verboten(await patch(pb, k, 'pl', 'mitglieder', mPl.id, { rolle: 'betrachter' }), 'Besitzer ändert die Rolle des Chefs (plmit)');
+  verboten(await api(pb, k.pl.token, 'DELETE', `/api/collections/mitglieder/records/${mPl.id}`), 'Besitzer entfernt den Chef (plmit) aus dem Plan');
+  verboten4(await patch(pb, k, 'bearb', 'mitglieder', mPl.id, { rolle: 'betrachter' }), 'bearb ändert die Rolle des Chefs');
+  ok((await patch(pb, k, 'super', 'mitglieder', mPl.id, { rolle: 'produktionsleitung' })).ok, 'Superadmin darf die Mitgliedschaft des Chefs ändern');
+  ok((await mrow('plmit')) && (await api(pb, k.super.token, 'DELETE', `/api/collections/mitglieder/records/${mPl.id}`)).ok, 'Superadmin darf den Chef entfernen');
+  ok((await setze('super', '')).ok, 'Superadmin beendet die Sperre (Chef entfernt)');
+  ok((await holePlan()).chef === '', 'frei');
+  await sch('bearb', 'wieder');
+
+  // Sperre auf Plan A betrifft Plan B nicht
+  ok((await setze('pl', true)).ok, 'pl sperrt Plan A erneut');
+  const vb = (await gib(pb, 'vorgaenge', 'planB', 'e1')).id;
+  ok((await patch(pb, k, 'bmitglied', 'vorgaenge', vb, { daten: { x: 4 }, rev: 1 })).ok, 'Plan B bleibt bearbeitbar');
+  ok((await setze('super', '')).ok, 'Superadmin löst');
+}
+
+const ABSCHNITTE = { SCHEMA, REV, GEWERKELEITER, STATUS, KONTEN, EINLADUNG, BESITZER, KONSISTENZ, DATEN, LOESCHEN, CHEF, SERVERPLAN, RATELIMIT };
 
 const gi = process.argv.indexOf('--gegen');
 if (gi > 0 && process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

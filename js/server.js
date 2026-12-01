@@ -46,8 +46,9 @@ const standardWarte = (ms) => new Promise((r) => setTimeout(r, ms));
 function rolleVon(user, planRec, mitglieder) {
   if (!user) return null;
   if (planRec?.besitzer && planRec.besitzer === user.id) return { rolle: 'besitzer', gewerke: [] };
-  if (user.superadmin) return { rolle: 'superadmin', gewerke: [] };
   const m = (mitglieder || []).find((x) => x.user_id === user.id);
+  // planRolle: die Mitgliedsrolle eines Superadmins (der Server verlangt für den Chef-Modus Besitzer ODER Mitglied «produktionsleitung»)
+  if (user.superadmin) return { rolle: 'superadmin', gewerke: [], ...(m ? { planRolle: m.rolle } : {}) };
   return m ? { rolle: m.rolle, gewerke: Array.isArray(m.gewerke) ? m.gewerke : [] } : null;
 }
 
@@ -81,15 +82,58 @@ export async function listePlaene(pb) {
   }));
 }
 
-export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standardWarte, uhr = Date.now }) {
+/** Die Warteschlange eines Plans im Speicher (getItem/setItem/removeItem wie Web-Storage), Schlüssel `bzp_q_<planId>`.
+ *  Wirft nie (Privatmodus, voll): Fehler bedeuten nur «nicht dauerhaft». Ohne `speicher` ein No-op. */
+const QUEUE_PREFIX = 'bzp_q_';
+function queueSpeicher(speicher, planId) {
+  const key = QUEUE_PREFIX + planId;
+  return {
+    key,
+    lies() {
+      try {
+        const o = JSON.parse(speicher.getItem(key));
+        if (!o || o.v !== 1 || !Array.isArray(o.q)) return null;
+        return o;
+      } catch (e) { return null; }
+    },
+    schreibe(o) { try { speicher.setItem(key, JSON.stringify({ v: 1, ...o })); return true; } catch (e) { return false; } },
+    loesche() { try { speicher.removeItem(key); } catch (e) { /* nichts */ } },
+  };
+}
+
+/** Fallback ohne Web Locks: wem gehört die Besitz-Markierung `{tab, t}`? → 'frei' | 'meins' | 'fremd' (fremd = ein anderer Tab, Herzschlag jünger als 6 s). */
+export function besitzMarke(m, tab, jetzt, ablaufMs = 6000) {
+  if (!m || typeof m !== 'object' || !m.tab) return 'frei';
+  if (m.tab === tab) return 'meins';
+  return jetzt - m.t > ablaufMs ? 'frei' : 'fremd';
+}
+
+export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standardWarte, uhr = Date.now, speicher = null }) {
   let id = planId;
   let stand = new Map(COLLS.map((c) => [c, new Map()])); // coll → eid → {id, rev, gehoert}: rev = Fassung, die die App zeigt (Basis eigener Änderungen), gehoert = höchste per Realtime/Laden gehörte rev
   const erwartet = new Map(); // Echos der eigenen Schreibzugriffe: "coll|eid|rev|action" → Zeit
-  let queue = []; // Einträge {aend, basis}: basis = rev je Datensatz zum Zeitpunkt der Änderung (null = ungültig)
+  let queue = []; // Einträge {nr, aend, basis}: basis = rev je Datensatz zum Zeitpunkt der Änderung (null = ungültig), nr = laufende Nummer
+  // Dauerhafte Warteschlange (Chef-Modus: offline weiterarbeiten, Neu laden verliert nichts). Nur solange `dauerhaft`
+  // (setzt die App, wenn ich Chef bin); gespeichert wird der Stand NACH jeder Änderung der Schlange, gelöscht wenn sie leer ist.
+  let dauerhaft = false;
+  let nummer = 0;   // letzte vergebene Eintragsnummer
+  const qs = speicher ? queueSpeicher(speicher, planId) : null;
+  // Genau EIN Tab je Plan besitzt die gespeicherte Warteschlange (die App klärt das, Web Locks): nur der Besitzer
+  // schreibt, löscht oder liest sie. Ohne Abstimmung (Prüfungen, Standard) ist jeder Besitzer.
+  let besitzer = true;
+  const loeschen = () => { if (besitzer) qs?.loesche(); };
+  let gesichert = false;   // der letzte Schreibversuch ist gelungen (Privatmodus/voll/kein Besitzer: nein)
+  const sichern = () => {
+    if (!qs || !dauerhaft || !besitzer) return;
+    if (!queue.length) { qs.loesche(); gesichert = true; return; }
+    gesichert = qs.schreibe({ u: pb.auth?.record?.id || '', n: nummer, q: queue.map((e) => ({ nr: e.nr, aend: e.aend, basis: [...e.basis] })) });
+  };
   const vorhergesagt = new Map(); // coll|eid → rev, die der Datensatz nach den eingereihten Einträgen hat
   let kette = Promise.resolve();
   let handler = null;
   let stopAbo = null;
+  let beiChef = null;       // Rückruf bei Chef-Wechsel (Realtime), siehe abonnieren
+  let chefBekannt = '';     // zuletzt bekannter Chef (user-id oder ''), damit nur Wechsel gemeldet werden
 
   let letzterBatch = -Infinity;   // Zeit des letzten Batch-Aufrufs (`uhr`, unabhängig von `jetzt`)
   let abbruch = 0;                // zählt beenden(): ein laufender Backoff erkennt daran, dass sein Server geschlossen wurde
@@ -129,13 +173,16 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         if (rev !== undefined) basis.set(sk, rev);
       }
     }
+    merkeVorhergesagt(aend, basis);
+    return basis;
+  }
+  function merkeVorhergesagt(aend, basis) {
     for (const c of COLLS) {
       const x = aend[c]; if (!x) continue;
       for (const o of x.anlegen) vorhergesagt.set(schluessel(c, o.id), 1);
       for (const e of x.aendern) { const sk = schluessel(c, e.vorher.id); if (basis.has(sk)) vorhergesagt.set(sk, basis.get(sk) + 1); }
       for (const o of x.loeschen) vorhergesagt.delete(schluessel(c, o.id));
     }
-    return basis;
   }
   // Ein Eintrag ist gescheitert: spätere Einträge, die dieselben Datensätze berühren, bauen auf einem Stand
   // auf, den es so nicht gibt (Konflikt) → ihre Basis ungültig, sie werden zum Konflikt statt zu überschreiben.
@@ -145,6 +192,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       const mein = new Set(beruehrt(e.aend));
       for (const k of ks) if (mein.has(k)) e.basis.set(k, null);
     }
+    sichern();
   };
   // Der Server-Stand wird bekannt UND übernommen (Nachschlagen für einen Konflikt, eigene Antwort).
   const setze = (coll, rec) => stand.get(coll).set(eidVon(coll, rec), { id: rec.id, rev: rec.rev, gehoert: rec.rev });
@@ -224,6 +272,33 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     return { reqs, meta, ungueltig };
   }
 
+  // Steht jede Änderung des Eintrags schon so am Server? (anlegen/ändern: gleicher Inhalt, löschen: weg)
+  const stabil = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((n) => [n, x[n]])) : x));
+  // Reine Lesung: verändert `stand` NICHT (sonst rutscht die Basis eines Datensatzes auf die fremde Fassung und die eigene
+  // Änderung daran überschriebe sie später still). Erst wenn ALLES schon angewendet ist, werden die Fassungen übernommen.
+  async function schonAngewendet(aend) {
+    const gelesen = [];   // [coll, key, rec|null]
+    for (const c of COLLS) {
+      const x = aend[c]; if (!x) continue;
+      const soll = [...x.anlegen.map((o) => [o.id, o]), ...x.aendern.map((e) => [e.vorher.id, e.nachher])];
+      for (const [eid, ziel] of soll) {
+        const key = c === 'plaene' ? id : eid;
+        const r = await pb.liste(c, c === 'plaene' ? planFilter(id) : eidFilter(id, key));
+        const rec = r.ok ? r.items[0] : null;
+        if (!rec || stabil(rec.daten ?? null) !== stabil(ziel)) return false;
+        gelesen.push([c, rec]);
+      }
+      for (const o of x.loeschen) {
+        const key = c === 'plaene' ? id : o.id;
+        const r = await pb.liste(c, c === 'plaene' ? planFilter(id) : eidFilter(id, key));
+        if (!r.ok || r.items[0]) return false;
+        gelesen.push([c, null, key]);
+      }
+    }
+    for (const [c, rec, key] of gelesen) { if (rec) setze(c, rec); else stand.get(c).delete(key); }
+    return true;
+  }
+
   // Ein Batch (alles oder nichts) → ok | offline | abgemeldet | konflikt | fehler
   async function schicke({ aend, basis }) {
     const unb = await ergaenze(aend);
@@ -250,6 +325,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     if (istAuth(r)) return { ok: false, abgemeldet: true };
     if (istVoruebergehend(r)) return { ok: false, limit: true };   // 429/5xx/408/Nicht-JSON, auch innen: nichts verwerfen, später wiederholen
     const m = meta[r.index ?? -1];
+    if (r.code === 'chef') return { ok: false, chefGesperrt: { chef: r.chef || '' } };   // Chef-Modus: weder Konflikt noch offline, die Änderung ist hinfällig
     if (r.code === 'rev' && m) return { ok: false, konflikt: [{ coll: m.coll, eid: m.eid, art: m.art, ...(await holeFremd(m.coll, m.eid)) }] };
     // Ändern/Löschen eines Datensatzes, den es nicht mehr gibt (404): fremd gelöscht. Eine Regelabsage
     // (kein Recht) antwortet am Server ebenfalls 404; darum gilt «gelöscht» nur, wenn er auch nicht lesbar ist.
@@ -273,7 +349,10 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     const meine = abbruch;
     while (queue.length) {
       const r = await schicke(queue[0]);
-      if (r.ok) { queue.shift(); limits = 0; continue; }
+      if (r.ok) { queue.shift(); sichern(); limits = 0; continue; }
+      // Wiederhergestellter Eintrag, dessen Antwort verloren ging (Neu laden mitten im Senden): steht der Zielzustand
+      // schon am Server, gilt er als gesendet, nicht als Konflikt mit der eigenen Änderung.
+      if (r.konflikt && queue[0].wiederhergestellt && await schonAngewendet(queue[0].aend)) { queue.shift(); sichern(); limits = 0; continue; }
       if (r.offline || r.abgemeldet) return r;
       if (r.limit) { // vorübergehend: Eintrag bleibt in `offen`, Wiederversuch mit Backoff, kein Zurücknehmen
         if (++limits >= LIMIT_VERSUCHE) return { ok: false, limit: true, offen: queue.length };
@@ -282,7 +361,8 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         continue;
       }
       const kopf = queue.shift();
-      entwerten(kopf.aend);
+      // Chef-Sperre (423): der Eintrag bleibt dauerhaft stehen, bis die App entschieden hat (Datei sichern / verwerfen)
+      if (r.chefGesperrt) { const rest = dauerhaft; dauerhaft = false; entwerten(kopf.aend); dauerhaft = rest; } else entwerten(kopf.aend);
       if (!queue.length) vorhergesagt.clear();
       return { ...r, aend: kopf.aend, offen: queue.length };
     }
@@ -321,7 +401,9 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       }
       stand = neuerStand;
       const mitglieder = mi.ok ? mi.items.map((m) => ({ user_id: m.user_id, rolle: m.rolle, gewerke: Array.isArray(m.gewerke) ? m.gewerke : [] })) : [];
-      return { ok: true, state: zusammensetzen(teile, reihe), rolle: rolleVon(pb.auth?.record, gelesen.plaene[0], mi.ok ? mi.items : []), mitglieder };
+      const planRec = gelesen.plaene[0];
+      chefBekannt = planRec.chef || '';   // Ausgangswert für beiChef (Realtime meldet nur Wechsel)
+      return { ok: true, state: zusammensetzen(teile, reihe), rolle: rolleVon(pb.auth?.record, planRec, mi.ok ? mi.items : []), mitglieder, chef: planRec.chef || '', chefSeit: planRec.chef_seit || '' };
     });
   }
 
@@ -329,6 +411,11 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     stopAbo?.();
     stopAbo = pb.abo(COLLS, ({ thema, action, record }) => {
       if (!handler || !record || record.plan_id !== id) return;
+      // Chef-Modus: Sperren/Lösen lässt die rev unverändert, der Inhalts-Pfad unten würde es als «schon gehört» verwerfen.
+      if (thema === 'plaene' && action === 'update' && beiChef && (record.chef || '') !== chefBekannt) {
+        chefBekannt = record.chef || '';
+        beiChef({ chef: chefBekannt, seit: record.chef_seit || '' });
+      }
       const eid = eidVon(thema, record);
       const art = action === 'delete' ? 'delete' : action === 'create' ? 'create' : 'update';
       if (istEcho(`${thema}|${eid}|${record.rev}|${art}`)) return; // eigenes Echo
@@ -349,7 +436,8 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       if (zaehle(aend) > MAX_BATCH) return Promise.resolve({ ok: false, zuGross: true });
       // Die Basis (rev je Datensatz) gilt ab JETZT, nicht erst wenn die Reihe dran ist: bis dahin kann ein Batch
       // unterwegs sein, ein Backoff laufen oder ein Laden den Stand ersetzen. Darum auch das Einreihen sofort.
-      queue.push({ aend, basis: basisFuer(aend) });
+      queue.push({ nr: ++nummer, aend, basis: basisFuer(aend) });
+      sichern();
       return seriell(leeren);
     },
     /** Die App hat den Inhalt (coll, eid) in der rev übernommen (angezeigt): ab jetzt ist das die Basis eigener Änderungen. */
@@ -360,13 +448,66 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     /** Nach dem Wiederverbinden die Warteschlange senden (Ergebnis wie senden). */
     wiederVerbunden() { return seriell(leeren); },
     /** Warteschlange verwerfen (z. B. nach neuem Laden, wenn der lokale Stand ersetzt wurde). */
-    offenVerwerfen() { queue = []; vorhergesagt.clear(); },
+    offenVerwerfen() { queue = []; vorhergesagt.clear(); loeschen(); },
+    /** Dauerhafte Warteschlange an/aus (an, solange ich Chef bin). An schreibt den jetzigen Stand, aus löscht ihn. */
+    dauerhaftSetzen(an) {
+      dauerhaft = !!an && !!qs;
+      if (dauerhaft) sichern(); else loeschen();
+    },
+    /** Nummer des zuletzt eingereihten Eintrags (die lokale Kopie merkt sich, bis wohin sie ihn enthält). */
+    get letzteNr() { return nummer; },
+    /** Die Warteschlange steht sicher im Speicher (dann braucht Neu laden/Schließen keine Rückfrage). */
+    get gesichert() { return dauerhaft && besitzer && gesichert; },
+    /** Besitzer der gespeicherten Warteschlange (nur er schreibt/löscht/liest sie). Aus: nichts mehr geschrieben. */
+    besitzSetzen(an) { besitzer = !!an; if (!besitzer) gesichert = false; else sichern(); },
+    /** Bekannte Datensatz-Fassungen (id + rev) für die lokale Kopie: Basis eigener Änderungen nach einem Start ohne Netz. */
+    standExport() { return COLLS.map((c) => [c, [...stand.get(c)].map(([eid, b]) => [eid, b.id, b.rev])]); },
+    /** Gemerkte Fassungen einsetzen (nur wo noch nichts bekannt ist), damit die Basis die zuletzt GESEHENE rev ist, nicht die jetzige des Servers. */
+    standSetzen(exp) {
+      for (const [c, liste] of exp || []) {
+        const m = stand.get(c); if (!m) continue;
+        for (const [eid, rid, rev] of liste || []) if (!m.has(eid) && rid && Number.isFinite(rev)) m.set(eid, { id: rid, rev, gehoert: rev });
+      }
+    },
+    /** Die Warteschlange wird dauerhaft geführt (ich bin Chef bzw. war es mit offenen Änderungen). */
+    get dauerhaftAn() { return dauerhaft; },
+    /** Gespeicherte Warteschlange zurückholen (vor dem Laden): sie gehört zum angemeldeten Nutzer, sonst wird sie gelöscht.
+     *  Schaltet `dauerhaft` an. → Einträge [{nr, aend}] (bereits eingereiht, werden zuerst gesendet). */
+    wiederherstellen() {
+      if (!besitzer) return [];
+      const o = qs?.lies();
+      if (!o) return [];
+      if ((o.u || '') !== (pb.auth?.record?.id || '')) { qs.loesche(); return []; }
+      dauerhaft = true;
+      nummer = Math.max(nummer, o.n || 0, ...o.q.map((e) => e.nr || 0));
+      for (const e of o.q) {
+        const basis = new Map(e.basis || []);
+        queue.push({ nr: e.nr, aend: e.aend, basis, wiederhergestellt: true });
+        merkeVorhergesagt(e.aend, basis);
+      }
+      sichern();
+      return queue.map((e) => ({ nr: e.nr, aend: e.aend }));
+    },
     get offen() { return queue.map((e) => e.aend); },
     /** beiFremd({coll, eid, objekt|null}) für Änderungen anderer; eigene Echos werden verschluckt. Gibt stop() zurück. */
-    abonnieren(beiFremd) {
+    abonnieren(beiFremd, beiChefWechsel) {
       handler = beiFremd;
+      beiChef = beiChefWechsel || null;
       aboStarten();
-      return () => { stopAbo?.(); stopAbo = null; handler = null; };
+      return () => { stopAbo?.(); stopAbo = null; handler = null; beiChef = null; };
+    },
+    /** Chef-Modus ein/aus: schreibt plaene.chef (ich selbst bzw. ''), OHNE rev (rev bleibt, der Hook erlaubt nur diesen einen Wechsel).
+     *  → {ok:true} | {ok:false, error, offline?} */
+    chefSetzen(an) {
+      return seriell(async () => {
+        const s = await sitzung(pb);
+        if (s) return { ok: false, error: s.offline ? 'Keine Verbindung zum Server.' : s.abgemeldet ? 'Anmeldung abgelaufen.' : 'Der Server antwortet gerade nicht.', offline: !!s.offline };
+        const rid = stand.get('plaene').get(id)?.id;
+        if (!rid) return { ok: false, error: 'Plan nicht gefunden.' };
+        const r = await batchDrosselt([{ method: 'PATCH', url: `/api/collections/plaene/records/${rid}`, body: { chef: an ? pb.auth?.record?.id : '' } }]);
+        if (r.ok) { chefBekannt = an ? pb.auth?.record?.id : ''; return { ok: true }; }
+        return { ok: false, error: istNetz(r) ? 'Keine Verbindung zum Server.' : istLimit(r) ? 'Zu viele Anfragen – bitte kurz warten.' : (r.message || 'Der Server hat abgelehnt.'), offline: istNetz(r) };
+      });
     },
     /** Nach einer Token-Erneuerung: Verbindung neu aufbauen, damit sie das neue Token trägt. */
     neuAbonnieren() { if (handler) aboStarten(); },
@@ -403,7 +544,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         const p = stand.get('plaene').get(id);
         if (!p) return { ok: false, nichtGefunden: true };
         const r = await batchDrosselt([{ method: 'DELETE', url: `/api/collections/plaene/records/${p.id}?rev=${p.rev}` }]);
-        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); return { ok: true }; }
+        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); loeschen(); return { ok: true }; }
         if (istNetz(r)) return { ok: false, offline: true };
         if (istAuth(r)) return { ok: false, abgemeldet: true };
         if (istLimit(r)) return { ok: false, limit: true };
