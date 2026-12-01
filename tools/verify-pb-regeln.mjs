@@ -835,6 +835,9 @@ export async function GEGEN(url, { suToken = '' } = {}) {
     ok(rl.enabled === true, 'Rate Limiting ist an (Einstellung des Admins, die Migration fasst es nicht an)');
     const url2 = s.body.meta?.appURL || '';
     ok(/^https?:\/\/.+\/$/.test(url2), 'Application URL gesetzt, mit Schrägstrich am Ende', url2);
+    const pc = await api(pb, suToken, 'GET', '/api/collections/plaene');
+    const felder = (pc.body?.fields || []).map((f) => f.name);
+    ok(pc.status === 200 && felder.includes('chef') && felder.includes('chef_seit'), 'Migration 1700000006 wirkt: plaene hat chef und chef_seit', pc.status === 200 ? 'Felder: ' + felder.join(', ') : `Status ${pc.status}`);
     const uc = await api(pb, suToken, 'GET', '/api/collections/users');
     if (ok(uc.status === 200, 'users-Collection lesbar (Mailvorlagen)', `Status ${uc.status}`)) pruefeVorlagen(uc.body);
   } else {
@@ -892,6 +895,10 @@ async function CHEF(pb) {
   const mit = await api(pb, k.pl.token, 'POST', '/api/collections/mitglieder/records', { plan_id: 'planA', user_id: k.kandidat.id, rolle: 'betrachter', gewerke: [] });
   ok(mit.ok, 'Mitglieder anlegen bleibt möglich (nicht gesperrt)', `Status ${mit.status}`);
 
+  // Mitgliedschaft des Chefs ist während der Sperre fest (pl ist Besitzer, nicht Mitglied: erst plmit zum Chef machen kommt weiter unten)
+  const mrow = async (n) => (await pb.su('GET', `/api/collections/mitglieder/records?filter=${encodeURIComponent(`plan_id="planA" && user_id="${k[n].id}"`)}`)).body.items[0];
+  const mBearb = await mrow('bearb');
+  ok((await patch(pb, k, 'pl', 'mitglieder', mBearb.id, { gewerke: ['g1'] })).ok, 'andere Mitglieder ändern bleibt während der Sperre möglich');
   // Übernehmen / Lösen durch Unberechtigte
   verboten(await setze('plmit', true), 'zweiter PL übernimmt');
   verboten(await setze('plmit', ''), 'zweiter PL löst');
@@ -929,7 +936,13 @@ async function CHEF(pb) {
   verboten(await setze('pl', true), 'Besitzer übernimmt');
   gesperrt(await api(pb, k.pl.token, 'DELETE', `${planUrl}?rev=${(await holePlan()).rev}`), 'Besitzer löscht den ganzen Plan, während plmit Chef ist');
   ok(!!(await gib(pb, 'vorgaenge', 'planA', 'e1')), 'Plan und Inhalte noch da');
-  ok((await setze('plmit', '')).ok, 'Chef (plmit) beendet selbst');
+  const mPl = await mrow('plmit');
+  verboten(await patch(pb, k, 'pl', 'mitglieder', mPl.id, { rolle: 'betrachter' }), 'Besitzer ändert die Rolle des Chefs (plmit)');
+  verboten(await api(pb, k.pl.token, 'DELETE', `/api/collections/mitglieder/records/${mPl.id}`), 'Besitzer entfernt den Chef (plmit) aus dem Plan');
+  verboten4(await patch(pb, k, 'bearb', 'mitglieder', mPl.id, { rolle: 'betrachter' }), 'bearb ändert die Rolle des Chefs');
+  ok((await patch(pb, k, 'super', 'mitglieder', mPl.id, { rolle: 'produktionsleitung' })).ok, 'Superadmin darf die Mitgliedschaft des Chefs ändern');
+  ok((await mrow('plmit')) && (await api(pb, k.super.token, 'DELETE', `/api/collections/mitglieder/records/${mPl.id}`)).ok, 'Superadmin darf den Chef entfernen');
+  ok((await setze('super', '')).ok, 'Superadmin beendet die Sperre (Chef entfernt)');
   ok((await holePlan()).chef === '', 'frei');
   await sch('bearb', 'wieder');
 

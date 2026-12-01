@@ -150,7 +150,9 @@ function pruefe(e, coll, aktion) {
         if (chefAlt !== e.auth.id && r.rolle !== "superadmin") throw new ForbiddenError("Chef-Modus: nur der Chef oder der Superadmin kann ihn beenden.");
         rec.set("chef_seit", "");
       }
-      // Wechsel steht allein: sonst könnte der Superadmin beim Lösen Inhalt ändern
+      // Je Datensatz: der Wechsel ändert nicht zugleich `daten`/`besitzer` DESSELBEN Plan-Datensatzes (der Superadmin
+      // soll beim Lösen nichts mitändern). Über Anfragen hinweg gilt das nicht: in einem Batch dürfen nach dem Lösen
+      // weitere Anfragen folgen, dann ist der Plan schon frei und es gelten die normalen Regeln.
       if (kanon(json(rec, "daten")) !== kanon(json(alt, "daten")) || rec.getString("besitzer") !== alt.getString("besitzer"))
         throw new BadRequestError("Chef-Modus: Chef und Planinhalt nicht im selben Schreibvorgang ändern.");
     }
@@ -263,4 +265,16 @@ function pruefe(e, coll, aktion) {
   }
 }
 
-module.exports = { PLAN_COLLECTIONS, LEITUNG, json, finde, rolle, pruefe, gewerkName };
+// Chef-Modus und Mitglieder: solange der Plan gesperrt ist, darf niemand außer dem Superadmin die Mitgliedschaft des
+// CHEFS ändern oder löschen (Rollenwechsel/Entfernen würde den Plan einfrieren). Andere Mitglieder bleiben frei.
+function pruefeMitglied(e) {
+  if (e.hasSuperuserAuth()) return;
+  if (e.auth && e.auth.getBool("superadmin")) return;
+  const alt = e.record.original();
+  const plan = finde(e.app, "plaene", "plan_id = {:p}", { p: alt.getString("plan_id") });
+  const chef = plan ? plan.getString("chef") : "";
+  if (chef !== "" && alt.getString("user_id") === chef)
+    throw new ForbiddenError("Chef-Modus: die Mitgliedschaft des Chefs lässt sich nicht ändern, solange der Plan gesperrt ist.");
+}
+
+module.exports = { PLAN_COLLECTIONS, LEITUNG, json, finde, rolle, pruefe, pruefeMitglied, gewerkName };

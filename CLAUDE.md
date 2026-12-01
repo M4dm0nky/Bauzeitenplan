@@ -64,7 +64,8 @@ Details je Thema in `.claude/rules/` (Frontmatter `paths:`); dort stehen die Reg
 - Gantt-Darstellung, Achse, Zeilen, Beschriftung: `.claude/rules/gantt-darstellung.md`
 - Themes, Gewerk-Farben, Farbplätze: `.claude/rules/themes-farben.md`
 - Tabelle, Schiene, Einrichten, Knopfzahl: `.claude/rules/tabelle-einrichten.md`
-- Server, Rollen, Senden, Offline, Service Worker, Auslieferung: `.claude/rules/server-offline.md`
+- Server, Rollen, Senden, Offline, Service Worker: `.claude/rules/server-offline.md`
+- Auslieferung, Admin-Auftrag, Chef-Modus (Server, Sperre): `.claude/rules/server-admin.md`
 - Personal, Maschinen, Bereitstellung, Bedarf, `crew`: `.claude/rules/personal-maschinen.md`
 - Auswahllisten, Eintragsarten, Abschnitte verwalten: `.claude/rules/auswahllisten.md`
 - Untervorgänge, Warnungen/Abhaken, `migrate`, AMK-Plan: `.claude/rules/store-daten.md`
