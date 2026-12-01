@@ -753,6 +753,14 @@ test('laden liefert chef und chef_seit des Plans (leer: \'\')', async () => {
   r = await sp.laden();
   assert.deepEqual([r.chef, r.chefSeit], ['u9', '2026-12-01 10:00:00.000Z']);
 });
+test('laden: Superadmin, der Mitglied produktionsleitung ist, trägt planRolle; ohne Mitgliedschaft keine', async () => {
+  const { pb, sp, planId } = await holen(KT);
+  pb.auth.record = { id: 'u7', superadmin: true };
+  assert.deepEqual((await sp.laden()).rolle, { rolle: 'superadmin', gewerke: [] });
+  const liste = pb.liste;
+  pb.liste = async (c, f) => (c === 'mitglieder' ? { ok: true, items: [{ plan_id: planId, user_id: 'u7', rolle: 'produktionsleitung', gewerke: [] }] } : liste(c, f));
+  assert.deepEqual((await sp.laden()).rolle, { rolle: 'superadmin', gewerke: [], planRolle: 'produktionsleitung' });
+});
 test('Realtime: Chef-Wechsel auf dem Plan kommt auch bei GLEICHER rev (beiChef), unveränderter Chef nur einmal je Wert', async () => {
   const { pb, sp, planId } = await holen(KT);
   await sp.laden();

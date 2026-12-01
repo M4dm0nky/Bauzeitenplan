@@ -156,6 +156,9 @@ test('darfPlanAnlegen liest die users-Flags', () => {
 test('darfChef: nur Besitzer und Produktionsleitung', () => {
   for (const [k, e] of [['B', true], ['P', true], ['S', false], ['Bea', false], ['GL', false], ['Bet', false]]) assert.equal(darfChef(ROLLEN[k]), e, k);
   assert.equal(darfChef(null), false);
+  // Superadmin: zählt die Mitgliedsrolle (Server: Besitzer oder Mitglied produktionsleitung, egal ob Superadmin)
+  assert.equal(darfChef({ rolle: 'superadmin', gewerke: [], planRolle: 'produktionsleitung' }), true);
+  assert.equal(darfChef({ rolle: 'superadmin', gewerke: [], planRolle: 'bearbeiter' }), false);
 });
 test('Chef-Sperre: fremder Chef lehnt jede Änderung ab, auch die der Leitung und des Superadmins', () => {
   const chef = { name: 'Anna' };

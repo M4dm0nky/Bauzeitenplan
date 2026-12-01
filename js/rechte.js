@@ -10,7 +10,7 @@ const ROLLEN = [...LEITUNG, 'bearbeiter', 'gewerkeleiter', 'betrachter'];
 
 export const darfBearbeiten = (r) => !!r && ROLLEN.includes(r.rolle) && r.rolle !== 'betrachter';
 /** Chef-Modus ein-/ausschalten darf nur Besitzer und Produktionsleitung (der Superadmin löst nur eine fremde Sperre in der Verwaltung). */
-export const darfChef = (r) => !!r && (r.rolle === 'besitzer' || r.rolle === 'produktionsleitung');
+export const darfChef = (r) => !!r && (r.rolle === 'besitzer' || r.rolle === 'produktionsleitung' || r.planRolle === 'produktionsleitung');   // planRolle: Mitgliedsrolle eines Superadmins (wie der Server-Hook)
 const chefSperreText = (name) => `Plan gesperrt: ${name || 'jemand anderes'} bearbeitet (Chef-Modus)`;
 export const darfMitglieder = (r) => !!r && LEITUNG.includes(r.rolle);
 /** Bedarfsstatus setzen (bestätigen/ablehnen) darf nur die Leitung. */

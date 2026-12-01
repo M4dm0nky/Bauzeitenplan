@@ -563,7 +563,7 @@ const storeOptionen = () => ({
   pruefe: (vorher, nachher, aend) => rechteFehler(rolle, aend, vorher, gewerkName, chefSperre()),   // Chef-Modus: ein anderer ist Chef → alles gesperrt
   // Undo/Redo ohne Leitungsrecht: der Bedarfsstatus kommt nicht zurück (Server würde ablehnen), siehe store.js
   undoOhneStatus: () => !!rolle && !darfBedarfStatus(rolle),
-  gesperrt: () => (!server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
+  gesperrt: () => (chefBeendenLaeuft ? 'Chef-Modus wird beendet …' : !server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
     : offline ? 'Offline – nur Ansicht'
       : rolle?.rolle === 'betrachter' ? 'Nur ansehen: du bist Betrachter.' : null),
 });
@@ -646,17 +646,28 @@ function chefName(id) {
 }
 /** null (keine Sperre) | {name}: ein anderer ist Chef. */
 const chefSperre = () => (server && chefId && chefId !== meineId() ? { name: chefName(chefId) } : null);
+// Name des Chefs holen (einmal je Chef, bei Misserfolg bleibt nichts im Cache: der nächste setzeChef/ladeStand versucht es neu).
+const chefNameLaeuft = new Map();   // user-id → Promise des laufenden Lookups
+function ladeChefName(id) {
+  if (!id || id === meineId() || chefNamen.has(id)) return Promise.resolve();
+  if (!chefNameLaeuft.has(id)) {
+    const p = pb.liste('users', `id="${id.replace(/[^A-Za-z0-9_-]/g, '')}"`)
+      .then((r) => { const n = r.ok && nameVon(r.items?.[0]); if (n) chefNamen.set(id, n); })
+      .catch(() => {})
+      .finally(() => { chefNameLaeuft.delete(id); if (chefId === id) syncNurAnsicht(); });
+    chefNameLaeuft.set(id, p);
+  }
+  return chefNameLaeuft.get(id);
+}
 function setzeChef(id) {
   chefId = id || '';
-  if (chefId && chefId !== meineId() && !chefNamen.has(chefId)) {
-    const merke = chefId;
-    pb.liste('users', `id="${merke.replace(/[^A-Za-z0-9_-]/g, '')}"`).then((r) => {
-      const n = r.ok && nameVon(r.items?.[0]);
-      if (n) { chefNamen.set(merke, n); if (chefId === merke) syncNurAnsicht(); }
-    }).catch(() => {});
-  }
+  ladeChefName(chefId);
   syncNurAnsicht();
 }
+const mitTimeout = (p, ms) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+let chefLoest = false;      // ich löse den Chef-Modus gerade selbst (kein zweiter Toast durch das Realtime-Echo)
+let chefBeendenLaeuft = false;   // Beenden läuft: nichts mehr bearbeiten, damit nach der Sperre nichts durchrutscht
+let chefToastAm = 0;
 function syncChefAnzeige() {
   const knopf = $('chef'), marke = $('hd-chef');
   if (!knopf || !marke) return;
@@ -691,6 +702,10 @@ async function chefUmschalten() {
     return;
   }
   // Beenden: ungesendete Änderungen gehen zuerst raus, erst dann wird die Sperre gelöst.
+  chefBeendenLaeuft = true; chefLoest = true;
+  try { await chefBeenden(srv); } finally { chefBeendenLaeuft = false; chefLoest = false; }
+}
+async function chefBeenden(srv) {
   if (srv.offen.length || wartend > 0 || geparkt.length) {
     const w = await askDialog({
       title: 'Chef-Modus beenden?',
@@ -821,10 +836,13 @@ async function ergebnis(srv, r, eigene) {
     if (r.limit) { planeLimitWieder(srv); return; }    // 429 hält an: bleibt in srv.offen («offen (n)»), nächster Versuch nach 15 s
     if (r.chefGesperrt) {   // Chef-Modus: Änderung hinfällig (kein Konflikt, nicht offline). Sie und alles, was darauf aufbaut, wird zurückgenommen.
       setzeChef(r.chefGesperrt.chef);
-      const alle = [r.aend, ...srv.offen].filter(Boolean);
+      // Geparkte Konflikte beziehen sich auf den zurückgenommenen Stand: mit zurücknehmen und schließen.
+      const alle = [...geparkt.map((q) => q.aend), r.aend, ...srv.offen].filter(Boolean);
+      geparkt.length = 0;
       srv.offenVerwerfen();
       for (const a of alle.reverse()) zuruecknehmen(a);   // zuruecknehmen lädt den Serverstand nach
-      toast('Plan gesperrt (Chef-Modus) – Änderung nicht gespeichert', 'bad', 6000);
+      if (Date.now() - chefToastAm > 2500) { chefToastAm = Date.now(); toast('Plan gesperrt (Chef-Modus) – Änderung nicht gespeichert', 'bad', 6000); }   // einmal je Welle
+      paintSpeicher();
       return;
     }
     if (r.zuGross) {
@@ -947,10 +965,18 @@ async function macheUndo(wieder) {
 // Mehrere Ereignisse (ein Batch eines anderen = viele Datensätze) in einem Schritt anwenden.
 let fremdListe = [], fremdTimer = null;
 // Realtime: der Chef hat gewechselt (Plan-Datensatz, rev unverändert).
-function beiChef({ chef }) {
+async function beiChef({ chef }) {
+  const war = chefId;
+  const srv = server;
   setzeChef(chef);
-  if (chef && chef !== meineId()) toast(`${chefName(chef)} hat den Chef-Modus eingeschaltet – der Plan ist gesperrt`);
-  else if (!chef) { toast('Chef-Modus beendet – du kannst wieder bearbeiten'); nachladen(); }
+  if (chef && chef !== meineId()) {
+    await mitTimeout(ladeChefName(chef), 2500);   // erst den echten Namen, dann der Toast
+    if (srv === server && chefId === chef) toast(`${chefName(chef)} hat den Chef-Modus eingeschaltet – der Plan ist gesperrt`);
+  } else if (!chef) {
+    if (war && war === meineId()) { if (!chefLoest) toast('Chef-Modus wurde vom Superadmin beendet'); }   // selbst gelöst: der Aufrufer meldet es
+    else toast('Chef-Modus beendet – du kannst wieder bearbeiten');
+    nachladen();
+  }
 }
 function beiFremd(e) {
   fremdListe.push(e);

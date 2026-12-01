@@ -46,8 +46,9 @@ const standardWarte = (ms) => new Promise((r) => setTimeout(r, ms));
 function rolleVon(user, planRec, mitglieder) {
   if (!user) return null;
   if (planRec?.besitzer && planRec.besitzer === user.id) return { rolle: 'besitzer', gewerke: [] };
-  if (user.superadmin) return { rolle: 'superadmin', gewerke: [] };
   const m = (mitglieder || []).find((x) => x.user_id === user.id);
+  // planRolle: die Mitgliedsrolle eines Superadmins (der Server verlangt für den Chef-Modus Besitzer ODER Mitglied «produktionsleitung»)
+  if (user.superadmin) return { rolle: 'superadmin', gewerke: [], ...(m ? { planRolle: m.rolle } : {}) };
   return m ? { rolle: m.rolle, gewerke: Array.isArray(m.gewerke) ? m.gewerke : [] } : null;
 }
 
