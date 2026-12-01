@@ -111,9 +111,13 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
   let dauerhaft = false;
   let nummer = 0;   // letzte vergebene Eintragsnummer
   const qs = speicher ? queueSpeicher(speicher, planId) : null;
-  let gesichert = false;   // der letzte Schreibversuch ist gelungen (Privatmodus/voll: nein)
+  // Genau EIN Tab je Plan besitzt die gespeicherte Warteschlange (die App klärt das, Web Locks): nur der Besitzer
+  // schreibt, löscht oder liest sie. Ohne Abstimmung (Prüfungen, Standard) ist jeder Besitzer.
+  let besitzer = true;
+  const loeschen = () => { if (besitzer) qs?.loesche(); };
+  let gesichert = false;   // der letzte Schreibversuch ist gelungen (Privatmodus/voll/kein Besitzer: nein)
   const sichern = () => {
-    if (!qs || !dauerhaft) return;
+    if (!qs || !dauerhaft || !besitzer) return;
     if (!queue.length) { qs.loesche(); gesichert = true; return; }
     gesichert = qs.schreibe({ u: pb.auth?.record?.id || '', n: nummer, q: queue.map((e) => ({ nr: e.nr, aend: e.aend, basis: [...e.basis] })) });
   };
@@ -261,6 +265,23 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     return { reqs, meta, ungueltig };
   }
 
+  // Steht jede Änderung des Eintrags schon so am Server? (anlegen/ändern: gleicher Inhalt, löschen: weg)
+  const stabil = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((n) => [n, x[n]])) : x));
+  async function schonAngewendet(aend) {
+    for (const c of COLLS) {
+      const x = aend[c]; if (!x) continue;
+      for (const [o, soll] of [...x.anlegen.map((o) => [o, o]), ...x.aendern.map((e) => [{ id: e.vorher.id }, e.nachher])]) {
+        const f = await holeFremd(c, c === 'plaene' ? id : o.id);
+        if (f.unbekannt || f.fremd == null || stabil(f.fremd) !== stabil(soll)) return false;
+      }
+      for (const o of x.loeschen) {
+        const f = await holeFremd(c, c === 'plaene' ? id : o.id);
+        if (f.unbekannt || f.fremd != null) return false;
+      }
+    }
+    return true;
+  }
+
   // Ein Batch (alles oder nichts) → ok | offline | abgemeldet | konflikt | fehler
   async function schicke({ aend, basis }) {
     const unb = await ergaenze(aend);
@@ -312,6 +333,9 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     while (queue.length) {
       const r = await schicke(queue[0]);
       if (r.ok) { queue.shift(); sichern(); limits = 0; continue; }
+      // Wiederhergestellter Eintrag, dessen Antwort verloren ging (Neu laden mitten im Senden): steht der Zielzustand
+      // schon am Server, gilt er als gesendet, nicht als Konflikt mit der eigenen Änderung.
+      if (r.konflikt && queue[0].wiederhergestellt && await schonAngewendet(queue[0].aend)) { queue.shift(); sichern(); limits = 0; continue; }
       if (r.offline || r.abgemeldet) return r;
       if (r.limit) { // vorübergehend: Eintrag bleibt in `offen`, Wiederversuch mit Backoff, kein Zurücknehmen
         if (++limits >= LIMIT_VERSUCHE) return { ok: false, limit: true, offen: queue.length };
@@ -407,21 +431,33 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     /** Nach dem Wiederverbinden die Warteschlange senden (Ergebnis wie senden). */
     wiederVerbunden() { return seriell(leeren); },
     /** Warteschlange verwerfen (z. B. nach neuem Laden, wenn der lokale Stand ersetzt wurde). */
-    offenVerwerfen() { queue = []; vorhergesagt.clear(); qs?.loesche(); },
+    offenVerwerfen() { queue = []; vorhergesagt.clear(); loeschen(); },
     /** Dauerhafte Warteschlange an/aus (an, solange ich Chef bin). An schreibt den jetzigen Stand, aus löscht ihn. */
     dauerhaftSetzen(an) {
       dauerhaft = !!an && !!qs;
-      if (dauerhaft) sichern(); else qs?.loesche();
+      if (dauerhaft) sichern(); else loeschen();
     },
     /** Nummer des zuletzt eingereihten Eintrags (die lokale Kopie merkt sich, bis wohin sie ihn enthält). */
     get letzteNr() { return nummer; },
     /** Die Warteschlange steht sicher im Speicher (dann braucht Neu laden/Schließen keine Rückfrage). */
-    get gesichert() { return dauerhaft && gesichert; },
+    get gesichert() { return dauerhaft && besitzer && gesichert; },
+    /** Besitzer der gespeicherten Warteschlange (nur er schreibt/löscht/liest sie). Aus: nichts mehr geschrieben. */
+    besitzSetzen(an) { besitzer = !!an; if (!besitzer) gesichert = false; else sichern(); },
+    /** Bekannte Datensatz-Fassungen (id + rev) für die lokale Kopie: Basis eigener Änderungen nach einem Start ohne Netz. */
+    standExport() { return COLLS.map((c) => [c, [...stand.get(c)].map(([eid, b]) => [eid, b.id, b.rev])]); },
+    /** Gemerkte Fassungen einsetzen (nur wo noch nichts bekannt ist), damit die Basis die zuletzt GESEHENE rev ist, nicht die jetzige des Servers. */
+    standSetzen(exp) {
+      for (const [c, liste] of exp || []) {
+        const m = stand.get(c); if (!m) continue;
+        for (const [eid, rid, rev] of liste || []) if (!m.has(eid) && rid && Number.isFinite(rev)) m.set(eid, { id: rid, rev, gehoert: rev });
+      }
+    },
     /** Die Warteschlange wird dauerhaft geführt (ich bin Chef bzw. war es mit offenen Änderungen). */
     get dauerhaftAn() { return dauerhaft; },
     /** Gespeicherte Warteschlange zurückholen (vor dem Laden): sie gehört zum angemeldeten Nutzer, sonst wird sie gelöscht.
      *  Schaltet `dauerhaft` an. → Einträge [{nr, aend}] (bereits eingereiht, werden zuerst gesendet). */
     wiederherstellen() {
+      if (!besitzer) return [];
       const o = qs?.lies();
       if (!o) return [];
       if ((o.u || '') !== (pb.auth?.record?.id || '')) { qs.loesche(); return []; }
@@ -429,7 +465,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       nummer = Math.max(nummer, o.n || 0, ...o.q.map((e) => e.nr || 0));
       for (const e of o.q) {
         const basis = new Map(e.basis || []);
-        queue.push({ nr: e.nr, aend: e.aend, basis });
+        queue.push({ nr: e.nr, aend: e.aend, basis, wiederhergestellt: true });
         merkeVorhergesagt(e.aend, basis);
       }
       sichern();
@@ -491,7 +527,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         const p = stand.get('plaene').get(id);
         if (!p) return { ok: false, nichtGefunden: true };
         const r = await batchDrosselt([{ method: 'DELETE', url: `/api/collections/plaene/records/${p.id}?rev=${p.rev}` }]);
-        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); qs?.loesche(); return { ok: true }; }
+        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); loeschen(); return { ok: true }; }
         if (istNetz(r)) return { ok: false, offline: true };
         if (istAuth(r)) return { ok: false, abgemeldet: true };
         if (istLimit(r)) return { ok: false, limit: true };

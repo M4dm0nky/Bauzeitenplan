@@ -61,7 +61,7 @@ neu lädst oder den Browser schließt. Sobald wieder Netz da ist, schickt die Ap
 von selbst los. Hat in der Zwischenzeit jemand anderes den Chef-Modus bekommen
 (z. B. weil der Superadmin die Sperre gelöst hat), fragt die App: «Als Datei
 sichern» (du behältst deinen Stand und kannst ihn später importieren) oder
-«Verwerfen». Ohne Chef-Modus bleibt Offline eine reine Ansicht.
+«Verwerfen». Öffnet auf demselben Rechner ein anderes Konto den Plan, verwirft die App die wartenden Offline-Änderungen des Chefs (geteilter Rechner). Hast du den Plan in mehreren Tabs offen, darf nur ein Tab offline ändern; die anderen zeigen «Chef-Modus läuft in einem anderen Tab». Ohne Chef-Modus bleibt Offline eine reine Ansicht.
 
 **Umstieg von der bisherigen Version:** Pläne, die die frühere Fassung nur in diesem
 Browser gespeichert hat, gehen nicht verloren. Abmelden löscht sie nicht. Nach der

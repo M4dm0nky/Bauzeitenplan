@@ -894,6 +894,63 @@ test('dauerhafte Schlange: Basis-rev überlebt (Konflikt statt stilles Überschr
   const r = await sp2.wiederVerbunden();
   assert.ok(r.konflikt, 'veraltete Basis → Konflikt');
 });
+test('Basis nach Start ohne Netz: standExport/standSetzen → eine inzwischen geänderte Fassung am Server wird zum Konflikt, nicht überschrieben', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const sp1 = createServerPlan({ pb, planId });
+  await sp1.laden();
+  const exp = JSON.parse(JSON.stringify(sp1.standExport()));
+  // Fremder ändert Vorgang 0 am Server (rev steigt)
+  const fremd = createServerPlan({ pb, planId }); await fremd.laden();
+  assert.equal((await fremd.senden(aenderungen(state, aendere(state, 'Fremd')))).ok, true);
+  // «Neu geladen ohne Netz»: frische Instanz ohne laden(), nur der gemerkte Stand
+  const sp2 = createServerPlan({ pb, planId });
+  sp2.standSetzen(exp);
+  const r = await sp2.senden(aenderungen(state, aendere(state, 'Mein')));
+  assert.ok(r.konflikt, 'veraltete Basis → Konflikt, kein stilles Überschreiben');
+  assert.equal(await (async () => (await createServerPlan({ pb, planId }).laden()).state.tasks[0].title)(), 'Fremd');
+});
+test('Besitz der Warteschlange: ohne Besitz wird nichts geschrieben, gelöscht oder gelesen, gesichert ist falsch', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const key = 'bzp_q_' + planId;
+  const a = createServerPlan({ pb, planId, speicher });
+  await a.laden(); a.dauerhaftSetzen(true); pb.netz = true;
+  await a.senden(aenderungen(state, aendere(state, 'Tab A')));
+  assert.ok(speicher.m.has(key));
+  const vorher = speicher.m.get(key);
+  const b = createServerPlan({ pb, planId, speicher });
+  b.besitzSetzen(false);
+  b.dauerhaftSetzen(true);
+  assert.equal(speicher.m.get(key), vorher, 'Nicht-Besitzer schreibt/löscht nicht (leere Schlange!)');
+  b.dauerhaftSetzen(false); b.offenVerwerfen();
+  assert.equal(speicher.m.get(key), vorher);
+  assert.deepEqual(b.wiederherstellen(), []);
+  assert.equal(b.gesichert, false);
+  b.besitzSetzen(true);
+  assert.equal(b.wiederherstellen().length, 1, 'wird er Besitzer, holt er die Schlange');
+});
+test('verlorene Antwort: wiederhergestellter Eintrag, dessen Zielzustand schon am Server steht, gilt als gesendet (kein Konflikt)', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden(); sp.dauerhaftSetzen(true);
+  const echt = pb.batch;
+  pb.batch = async (r) => { await echt(r); return { ok: false, status: 0, code: 'netz', message: 'x' }; };   // Server hat angewendet, Antwort kam nie an
+  assert.equal((await sp.senden(aenderungen(state, aendere(state, 'Schon da')))).offline, true);
+  pb.batch = echt;
+  const sp2 = createServerPlan({ pb, planId, speicher });
+  sp2.wiederherstellen(); await sp2.laden();
+  const r = await sp2.wiederVerbunden();
+  assert.equal(r.ok, true, JSON.stringify(r).slice(0, 120));
+  assert.equal(sp2.offen.length, 0);
+  assert.equal(speicher.m.has('bzp_q_' + planId), false);
+  // Gegenprobe: ein echter fremder Stand bleibt Konflikt
+  const sp3 = createServerPlan({ pb, planId, speicher }); sp3.dauerhaftSetzen(true); await sp3.laden(); pb.netz = true;
+  await sp3.senden(aenderungen(state, aendere(state, 'Mein zweites', 1))); pb.netz = false;
+  const f = createServerPlan({ pb, planId }); await f.laden(); await f.senden(aenderungen(state, aendere(state, 'Fremd zweites', 1)));
+  const sp4 = createServerPlan({ pb, planId, speicher }); sp4.wiederherstellen(); await sp4.laden();
+  assert.ok((await sp4.wiederVerbunden()).konflikt, 'abweichender Stand am Server bleibt Konflikt');
+});
 for (const [name, fn] of tests) {
   try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n      ')); }
 }

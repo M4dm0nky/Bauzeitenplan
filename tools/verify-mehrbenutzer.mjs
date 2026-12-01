@@ -1,5 +1,5 @@
 // Mehrbenutzer-Prüfung im echten Browser (Firefox) gegen eine lokale PocketBase.
-//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|NEU_LADEN|DAUERHAFT_5XX|CHEF_ONLINE|CHEF_OFFLINE]
+//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|NEU_LADEN|DAUERHAFT_5XX|CHEF_ONLINE|CHEF_OFFLINE|CHEF_BASIS|CHEF_TABS]
 // ANMELDUNG: login.html — falsches/richtiges Passwort, «Passwort vergessen», Einladung (neues Konto,
 // vorhandenes Konto, ungültig), Passwort zurücksetzen (Mail über einen kleinen lokalen SMTP-Empfänger).
 // Task 11 ergänzt weitere Abschnitte in ABSCHNITTE. Alle Passwörter entstehen zur Laufzeit.
@@ -1515,7 +1515,98 @@ async function CHEF_OFFLINE({ pb, base, browser }) {
 }
 const screenshotDialog = (page) => page.screenshot({ path: join(shots, 'chef-offline-dialog.png') }).catch(() => {});
 
-const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, NEU_LADEN, DAUERHAFT_5XX, CHEF_ONLINE, CHEF_OFFLINE };
+// ── CHEF_BASIS (#15 Review): Neu laden ohne Netz behält die Basis-rev → ein inzwischen geänderter Vorgang wird Konflikt ──
+async function CHEF_BASIS({ pb, base, browser }) {
+  console.log('— CHEF-MODUS: BASIS NACH START OHNE NETZ');
+  const PW = pw();
+  const planId = await planAnlegenFuer(pb, PW);
+  const bearb = await kontoAnlegen(pb, { email: 'bearb@bzp.test', name: 'Ben', passwort: PW });
+  ok((await pb.su('POST', '/api/collections/mitglieder/records', { plan_id: planId, user_id: bearb.id, rolle: 'bearbeiter', gewerke: [] })).ok, 'B ist Bearbeiter');
+  const planRec = async () => (await pb.su('GET', `/api/collections/plaene/records?filter=${encodeURIComponent(`plan_id="${planId}"`)}`)).body.items[0];
+  const ctxs = [];
+  try {
+    const A = await nutzer(browser, pb, 'pl@bzp.test', PW); ctxs.push(A.ctx);
+    const B = await nutzer(browser, pb, 'bearb@bzp.test', PW); ctxs.push(B.ctx);
+    await Promise.all([planOeffnen(A.page, base, pb), planOeffnen(B.page, base, pb)]);
+    const ids = await A.page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input')).slice(0, 8).map((r) => r.dataset.id));
+    const X = ids[3];
+    await warte(1500);
+    await A.page.locator('#chef').click();
+    await dlgKnopf(A.page, 'Chef-Modus einschalten').click();
+    await A.page.waitForFunction(() => !document.getElementById('hd-chef')?.hidden, null, { timeout: 8000 });
+    await gesendet(A.page);
+    await warte(1200);   // die Kopie (mit den gemerkten Fassungen) wird entprellt geschrieben
+    await A.ctx.route(pb.url + '/**', (r) => r.abort());
+    await A.page.reload();
+    await A.page.locator('[data-view="tabelle"]').click({ timeout: 20000 });
+    await A.page.waitForFunction(() => /offline/.test(document.getElementById('hd-chef')?.textContent || '') && !document.getElementById('hd-chef').hidden, null, { timeout: 20000 }).catch(async (e) => { console.log('  DEBUG ' + (await A.page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 400)); throw e; });
+    await titelSetzen(A.page, X, 'A offline nach Neustart');
+    ok(await A.page.waitForFunction(() => /\(1\)/.test(document.getElementById('hd-chef')?.textContent || ''), null, { timeout: 8000 }).then(() => true, () => false), 'A: Offline-Änderung nach dem Neustart ohne Netz steht (1)');
+    // Der Superadmin löst, Ben ändert denselben Vorgang (rev steigt)
+    ok((await pb.su('PATCH', `/api/collections/plaene/records/${(await planRec()).id}`, { chef: '' })).ok, 'Sperre gelöst');
+    await B.page.waitForFunction(() => !document.body.classList.contains('nur-ansicht'), null, { timeout: 10000 });
+    await titelSetzen(B.page, X, 'B inzwischen');
+    ok(await (async () => { for (let i = 0; i < 40; i++) { if ((await serverTitel(pb, planId, X)) === 'B inzwischen') return true; await warte(250); } return false; })(), 'Server: Bens Änderung steht');
+    await A.ctx.unroute(pb.url + '/**');
+    const dlg = A.page.locator('.dlg:not([hidden])').filter({ has: A.page.locator('.btn', { hasText: 'Meine behalten' }) });
+    await dlg.waitFor({ timeout: 40000 }).catch(() => {});
+    ok(await dlg.isVisible(), 'A: Konfliktdialog («Meine behalten»), KEIN stilles Überschreiben');
+    ok((await serverTitel(pb, planId, X)) === 'B inzwischen', 'Server: Bens Stand ist nicht überschrieben', String(await serverTitel(pb, planId, X)));
+  } finally { for (const c of ctxs) await c.close().catch(() => {}); }
+}
+
+// ── CHEF_TABS (#15 Review): genau ein Tab besitzt die gespeicherte Warteschlange ──
+async function CHEF_TABS({ pb, base, browser }) {
+  console.log('— CHEF-MODUS: ZWEI TABS');
+  const PW = pw();
+  const planId = await planAnlegenFuer(pb, PW);
+  const key = 'bzp_q_' + planId;
+  const serverRev = async (id) => (await pb.su('GET', `/api/collections/vorgaenge/records?filter=${encodeURIComponent(`plan_id="${planId}" && eid="${id}"`)}`)).body.items[0]?.rev;
+  const ctxs = [];
+  try {
+    const A = await nutzer(browser, pb, 'pl@bzp.test', PW); ctxs.push(A.ctx);
+    const P1 = A.page;
+    await planOeffnen(P1, base, pb);
+    const P2 = await A.ctx.newPage();
+    P2.on('dialog', (d) => { ok(false, 'Browser-Dialog (Tab 2): ' + d.type()); d.dismiss(); });
+    P2.on('pageerror', (e) => ok(false, 'Seitenfehler (Tab 2): ' + e.message));
+    const ids = await P1.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input')).slice(0, 8).map((r) => r.dataset.id));
+    const X = ids[3];
+    const rev0 = await serverRev(X);
+    await warte(1200);
+    await P1.locator('#chef').click();
+    await dlgKnopf(P1, 'Chef-Modus einschalten').click();
+    await P1.waitForFunction(() => !document.getElementById('hd-chef')?.hidden, null, { timeout: 8000 });
+    await planOeffnen(P2, base, pb);
+    await P2.waitForFunction(() => !document.getElementById('hd-chef')?.hidden, null, { timeout: 10000 });
+    await A.ctx.route(pb.url + '/**', (r) => r.abort());
+    await titelSetzen(P1, X, 'Tab 1 offline');
+    await P1.waitForFunction(() => /\(1\)/.test(document.getElementById('hd-chef')?.textContent || ''), null, { timeout: 25000 });
+    ok(JSON.parse(await P1.evaluate((k) => localStorage.getItem(k), key) || 'null')?.q?.length === 1, 'Tab 1 (Besitzer): Warteschlange gespeichert (1)');
+    await P2.evaluate(() => window.dispatchEvent(new Event('offline')));   // Tab 2 hat nichts gesendet und merkt den Netzverlust sonst erst nach der Karenz
+    ok(await markeBis(P2, '👑 Chef-Modus läuft in einem anderen Tab', 40000), 'Tab 2 offline: «👑 Chef-Modus läuft in einem anderen Tab»', await markeText(P2));
+    ok(await titel(P2, X).evaluate((n) => n.readOnly), 'Tab 2: Felder gesperrt (nur lesend)');
+    ok(JSON.parse(await P2.evaluate((k) => localStorage.getItem(k), key) || 'null')?.q?.length === 1, 'Tab 2 hat die Warteschlange von Tab 1 NICHT gelöscht oder überschrieben');
+    // Tab 2 lädt neu (ohne Netz): bleibt nur lesend, fasst die Schlange nicht an
+    await P2.reload();
+    await P2.locator('[data-view="tabelle"]').click({ timeout: 20000 });
+    ok(await markeBis(P2, '👑 Chef-Modus läuft in einem anderen Tab', 20000), 'Tab 2 nach Neu laden: weiter nur lesend', await markeText(P2));
+    ok(JSON.parse(await P2.evaluate((k) => localStorage.getItem(k), key) || 'null')?.q?.length === 1, 'Tab 2 nach Neu laden: Schlange unberührt');
+    // Tab 1 schließt: Tab 2 übernimmt, holt die Schlange und kann bearbeiten
+    await P1.close();
+    await P2.waitForFunction(() => /\(1\)/.test(document.getElementById('hd-chef')?.textContent || '') && !document.body.classList.contains('nur-ansicht'), null, { timeout: 20000 }).catch(() => {});
+    ok(!(await P2.evaluate(() => document.body.classList.contains('nur-ansicht'))), 'Tab 2 übernimmt den Besitz: bearbeitbar', await markeText(P2));
+    ok((await titel(P2, X).inputValue()) === 'Tab 1 offline', 'Tab 2 zeigt die übernommene Offline-Änderung', await titel(P2, X).inputValue());
+    // Netz zurück: genau EIN Senden
+    await A.ctx.unroute(pb.url + '/**');
+    ok(await (async () => { for (let i = 0; i < 100; i++) { if ((await serverTitel(pb, planId, X)) === 'Tab 1 offline') return true; await warte(400); } return false; })(), 'Netz zurück: die Änderung kommt beim Server an');
+    await gesendet(P2);
+    ok((await serverRev(X)) === rev0 + 1, 'genau EINMAL gesendet (rev +1, kein Doppelsenden)', `${rev0} → ${await serverRev(X)}`);
+    ok((await P2.evaluate((k) => localStorage.getItem(k), key)) === null, 'Schlange danach leer');
+  } finally { for (const c of ctxs) await c.close().catch(() => {}); }
+}
+
+const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, NEU_LADEN, DAUERHAFT_5XX, CHEF_ONLINE, CHEF_OFFLINE, CHEF_BASIS, CHEF_TABS };
 const i = process.argv.indexOf('--nur');
 const nur = i > 0 ? (process.argv[i + 1] || '').toUpperCase().replace(' ', '_') : null;
 if (nur && !ABSCHNITTE[nur]) { console.error('Unbekannter Abschnitt: ' + nur + ' (' + Object.keys(ABSCHNITTE).join(', ') + ')'); process.exit(2); }
