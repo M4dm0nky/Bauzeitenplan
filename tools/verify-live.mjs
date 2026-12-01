@@ -218,8 +218,9 @@ await check('Live-Monitor ohne Kennung: kein Projektdialog, aktives Projekt offe
   const p = await page.locator('#live').getAttribute('aria-pressed');
   return p === 'true' ? true : 'Live aus';
 });
-await check('Live aus + ohne Kennung: Projektdialog statt stillem Öffnen', async () => {
-  await page.evaluate(() => localStorage.setItem('bzp_live', '0'));
+await check('Live aus + ohne Kennung (frischer Start): Projektdialog statt stillem Öffnen', async () => {
+  // Frischer Start = neuer Tab: ohne den Tab-Merker (sessionStorage), sonst öffnet Neu laden den Plan des Tabs.
+  await page.evaluate(() => { localStorage.setItem('bzp_live', '0'); sessionStorage.removeItem('bzp_tab_plan'); });
   await page.goto(BASE + '/index.html');
   await page.waitForTimeout(1000);
   const sichtbar = await page.locator('#dlg').isVisible();
