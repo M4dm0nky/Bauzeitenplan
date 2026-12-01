@@ -83,6 +83,12 @@ let showTag = null;
 // App läuft dann nur für diese Sitzung. Lesen liefert die Vorgabe, Schreiben
 // verpufft — ein Wurf beim Start oder Umschalten legte sonst die ganze Seite lahm.
 const lsLies = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+// Der Plan DIESES Tabs (sessionStorage: überlebt Neu laden und Zurück/Vor, ein neuer Tab/Browserstart beginnt leer).
+// Safari im privaten Modus kann werfen: nie darauf verlassen.
+const TAB_PLAN = 'bzp_tab_plan';
+const tabPlanLies = () => { try { return sessionStorage.getItem(TAB_PLAN); } catch (e) { return null; } };
+const tabPlanSetze = (id) => { try { sessionStorage.setItem(TAB_PLAN, id); } catch (e) { /* egal */ } };
+const tabPlanLoesche = () => { try { sessionStorage.removeItem(TAB_PLAN); } catch (e) { /* egal */ } };
 const lsSchreibe = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* Privatmodus: nur diese Sitzung */ } };
 
 const startAnsicht = () => {
@@ -126,6 +132,7 @@ function zuLogin(grund) {
   const n = grund === '401' && server && store ? Math.max(server.offen.length + geparkt.length, wartend) : 0;
   if (n > 0) { frageAbgelaufen(n); return; }
   zuLoginLaeuft = true;
+  tabPlanLoesche();
   location.replace(loginSeite());
 }
 // Anmeldung abgelaufen, aber es gibt Änderungen, die noch nicht gesendet sind: nicht still verwerfen.
@@ -147,6 +154,7 @@ async function frageAbgelaufen(n) {
     if (zeigeKopie('abgemeldet')) return;
   }
   zuLoginLaeuft = true;
+  tabPlanLoesche();
   location.replace(loginSeite());
 }
 
@@ -159,8 +167,10 @@ async function boot() {
   if (!pb.istAngemeldet) { zuLogin(); return; }
   const live = lsLies('bzp_live') === '1';
   const leer = new URLSearchParams(location.search).get('plan') === 'leer';
-  // Der Live-Monitor öffnet das aktive Projekt ohne Dialog; `?plan=leer` (Prüfwerkzeuge) auch.
-  if (leer || live) {
+  const tabPlan = leer ? null : tabPlanLies();      // `?plan=leer` (Prüfwerkzeuge) behält seinen eigenen Weg
+  // Der Live-Monitor öffnet das aktive Projekt ohne Dialog; `?plan=leer` (Prüfwerkzeuge) auch; ebenso Neu laden im
+  // selben Tab: der Plan, den dieser Tab offen hatte (nur ein Tab-Neustart ist ein Start mit Dialog).
+  if (leer || live || tabPlan) {
     let liste = [];
     try { liste = await listePlaene(pb); } catch (e) {
       if (e.abgemeldet) { zuLogin(); return; }
@@ -168,9 +178,11 @@ async function boot() {
       // anderer Fehler (z. B. 403): kein «Offline», der Projektdialog nennt ihn
     }
     const aktiv = repo.getActive();
-    const erstes = liste.find((p) => p.plan_id === aktiv) || (leer ? liste[0] : null);
+    const meiner = tabPlan ? liste.find((p) => p.plan_id === tabPlan) : null;
+    const erstes = meiner || (live || leer ? liste.find((p) => p.plan_id === aktiv) || (leer ? liste[0] : null) : null);
     if (erstes && await open(erstes.plan_id, { still: live || kopieDa() })) return;
     if (!store && keinServer(ladeGrund) && zeigeKopie('offline')) return;
+    if (tabPlan && !keinServer(ladeGrund) && !store) tabPlanLoesche();      // Plan weg oder kein Zugriff: Marke verwerfen
   }
   showProjectDialog({ firstRun: !store });   // der normale Start: der Dialog zeigt bei fehlender Verbindung selbst die Kopie
 }
@@ -220,6 +232,7 @@ async function open(planId, { still = false } = {}) {
   }
   stopAbo = srv.abonnieren(beiFremd);
   repo.setActive(r.state.project.id);   // wirft nie (persistence.js)
+  tabPlanSetze(planId);
   refreshChrome();
   kopieSchreiben();
   syncNurAnsicht();
@@ -1435,6 +1448,7 @@ async function loescheProjekt(planId) {
     return false;
   }
   if (istOffen) schliesseServer();
+  if (tabPlanLies() === planId) tabPlanLoesche();
   const e = repo.remove(planId);
   if (!e.ok) toast(e.error, 'bad', 8000);
   return true;
@@ -2069,6 +2083,7 @@ async function abmelden() {
     });
     if (wahl !== 'ja') return;
   }
+  tabPlanLoesche();
   pb.abmelden();     // meldet «abgemeldet» → zuLogin (nicht zusätzlich weiterleiten)
 }
 
@@ -2085,7 +2100,7 @@ function mitgliederOeffnen() {
     beiSchliessen: ({ geaendert, selbstEntfernt }) => {
       if (selbstEntfernt && srv === server) {
         const id = store.state.project.id;
-        schliesseServer(); repo.remove(id);
+        schliesseServer(); repo.remove(id); tabPlanLoesche();
         showProjectDialog({ firstRun: true });
       } else if (geaendert && srv === server) nachladen();
     },

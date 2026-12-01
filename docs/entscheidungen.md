@@ -1053,6 +1053,8 @@ Live-Monitor (`bzp_live=1`) das aktive Projekt, ohne Netzabruf. `?plan=<key>` wi
 Parameter. **`?plan=leer`** bleibt als Testschalter: aktives (sonst erstes) Projekt, sonst der
 Dialog; so starten die Prüfskripte im leeren Browser.
 
+**Neuladen ≠ Start (2026-12-01):** Neu laden (⌘R, Versionswechsel per `controllerchange`, Zurück/Vor) im selben Tab öffnet den Plan wieder, den dieser Tab offen hatte; ein neuer Tab oder Browserstart zeigt weiter den Dialog. Merker ist `sessionStorage bzp_tab_plan` (pro Tab, überlebt Neuladen), NICHT `bzp_active` (localStorage): ein Plan, der bei einem frischen Start von allein erscheint, bleibt abgelehnt. Gelöscht bei Abmelden/`zuLogin`, Plan löschen und eigenem Entfernen; nicht auffindbar oder kein Zugriff → Marke weg, Dialog. Nur der Plan, nicht Ansicht oder Einrichten. Prüfung: `NEU_LADEN` in `verify-mehrbenutzer.mjs`.
+
 **Die Sperre:** `tests/run.mjs` lässt keine Plan-JSON mehr in `js/` zu (kein `BUNDLED`/`openBundled`,
 kein `fetch` einer `.json`). Die JSONs sind Testdaten unter `tools/fixtures/`, gebaut von
 `tools/make-*.mjs`; `tools/plan-fixture.mjs` seedet sie per `addInitScript`. Die Negativprüfung

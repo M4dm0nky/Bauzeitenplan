@@ -175,7 +175,7 @@ den **Abschnitt**: ein Setup-Blatt für die Crew am Vormittag, ein Show-Blatt f�
 den Abend, oder beides auf einem. Kopf und Fuß nennen ihn, damit ein abgelegtes
 Blatt sich selbst erklärt.
 
-**Pläne liegen auf dem Server; Import/Export (JSON-Datei) bleibt für Sicherung und Austausch.** Beim Start fragt nach der Anmeldung der Projektdialog (deine Pläne, Neu, Import); nur ein Live-Monitor mit aktivem Projekt öffnet ohne Dialog. Die App holt nie von selbst eine Plan-Datei. `?plan=leer` ist der Schalter der Prüfwerkzeuge.
+**Pläne liegen auf dem Server; Import/Export (JSON-Datei) bleibt für Sicherung und Austausch.** Beim Start fragt nach der Anmeldung der Projektdialog (deine Pläne, Neu, Import); nur ein Live-Monitor mit aktivem Projekt öffnet ohne Dialog; Neu laden im selben Tab öffnet den Plan dieses Tabs wieder (neuer Tab: Dialog). Die App holt nie von selbst eine Plan-Datei. `?plan=leer` ist der Schalter der Prüfwerkzeuge.
 
 **Drucken: ein A3 quer je Tag.** Der Knopf **Drucken** im Kopf öffnet
 `print.html` — die Tagesblätter für die Wand im Produktionsbüro. Dort wählst du

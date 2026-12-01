@@ -49,7 +49,7 @@ Danach prüfen: `node tools/verify-browser.mjs --base <url>` (nur Anmeldeseite +
 - **Rechenlogik bleibt DOM-frei** (`schedule.js`, `timeaxis.js`, `store.js`, `conflicts.js`, `persistence.js`); neue Logik dort → Test.
 - **Neue Felder müssen durch `addTask` durch** (sonst fallen sie beim Anlegen still weg).
 - **Ein Zustand, ein Besitzer:** Inspector = INHALT des Panels, `syncPanel()` (app.js) allein die Sichtbarkeit (`#ins.hidden`).
-- **Start = Anmeldung, dann Projektdialog** (`boot`), kein Autostart. Direkt nur der Live-Monitor (`bzp_live=1` + aktives Projekt). `?plan=leer` = ohne Plan: aktives/erstes Projekt, sonst Dialog (alle verify-Skripte hängen daran).
+- **Start = Anmeldung, dann Projektdialog** (`boot`), kein Autostart. Direkt nur der Live-Monitor (`bzp_live=1` + aktives Projekt); Neu laden im selben Tab öffnet den Plan des Tabs wieder (`sessionStorage bzp_tab_plan`). `?plan=leer` = aktives/erstes Projekt, sonst Dialog (alle verify-Skripte).
 - **Was der erste Start braucht, gehört auf Modulebene, nicht in `mount()`** (Import, Neu, Projekte, `openEinrichten`; Einrichten ist eine Seite, kein Fenster).
 - **Zeiten aus echten Zeitstempeln** (`toMin()`), nie aus Ziffern auf Datumsstrings.
 - **Niemals `window.prompt`/`confirm`/`alert`.** Bestätigung: `askDialog({title, message, buttons})` (app.js; `null` bei Abbruch). Namenseingabe: `tb-neuart` (`neuFragen`, table.js; `cmd` setzt den Namen als `label`, `buildCmd(wert, kompakt)` wenn er anderswo im Befehl steht).

@@ -1,5 +1,5 @@
 // Mehrbenutzer-Prüfung im echten Browser (Firefox) gegen eine lokale PocketBase.
-//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|DAUERHAFT_5XX]
+//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|NEU_LADEN|DAUERHAFT_5XX]
 // ANMELDUNG: login.html — falsches/richtiges Passwort, «Passwort vergessen», Einladung (neues Konto,
 // vorhandenes Konto, ungültig), Passwort zurücksetzen (Mail über einen kleinen lokalen SMTP-Empfänger).
 // Task 11 ergänzt weitere Abschnitte in ABSCHNITTE. Alle Passwörter entstehen zur Laufzeit.
@@ -1176,6 +1176,51 @@ async function START_OFFLINE({ pb, base, browser }) {
   } finally { await P.ctx.close().catch(() => {}); }
 }
 
+// NEU_LADEN: Neu laden im selben Tab öffnet den Plan des Tabs wieder (sessionStorage `bzp_tab_plan`), ein neuer Tab
+// und ein neuer Login zeigen den Projektdialog. Alles OHNE `?plan=leer`.
+async function NEU_LADEN({ pb, base, browser }) {
+  console.log('— NEU LADEN (Plan des Tabs)');
+  const PW = pw();
+  await planAnlegenFuer(pb, PW);
+  const KT = fixturePlan('klassentreffen-festival');
+  const P = await nutzer(browser, pb, 'pl@bzp.test', PW);
+  try {
+    const dialog = (page) => page.locator('#dlg:not([hidden])').count();
+    const planDa = async (page) => { try { await page.waitForFunction((n) => (document.getElementById('proj-name')?.textContent || '').includes(n), KT.project.name, { timeout: 15000 }); return true; } catch { return false; } };
+    const dialogDa = async (page) => { try { await page.locator('#dlg:not([hidden]) .dlg-open').first().waitFor({ timeout: 15000 }); return true; } catch { return false; } };
+    // Start: der Projektdialog, Plan darüber öffnen
+    await P.page.goto(appUrl(base, pb));
+    ok(await dialogDa(P.page), 'NL: frischer Start zeigt den Projektdialog');
+    await P.page.locator('#dlg .dlg-open').first().click();
+    ok(await planDa(P.page), 'NL: Plan über den Dialog geöffnet');
+    // Neu laden
+    await P.page.reload();
+    ok(await planDa(P.page), 'NL: Neu laden → derselbe Plan offen');
+    ok((await dialog(P.page)) === 0, 'NL: Neu laden → kein Projektdialog');
+    // Zurück und wieder vor
+    await P.page.goto('about:blank');
+    await P.page.goBack();
+    ok(await planDa(P.page), 'NL: about:blank → Zurück → Plan offen');
+    ok((await dialog(P.page)) === 0, 'NL: about:blank → Zurück → kein Projektdialog');
+    // Gegenprobe 1: neuer Tab im selben Kontext (gleicher localStorage, leerer sessionStorage)
+    const p2 = await P.ctx.newPage();
+    p2.on('pageerror', (e) => ok(false, 'Seitenfehler (Tab 2): ' + e.message));
+    await p2.goto(appUrl(base, pb));
+    ok(await dialogDa(p2), 'NL: neuer Tab zeigt den Projektdialog');
+    ok((await p2.evaluate(() => (document.getElementById('proj-name')?.textContent || '').trim())) !== KT.project.name, 'NL: neuer Tab öffnet keinen Plan von allein');
+    await p2.close();
+    // Gegenprobe 2: abmelden → neu anmelden → Dialog
+    await P.page.locator('#proj-knopf').click();
+    await P.page.locator('.mn #abmelden').click();
+    await P.page.waitForURL(/login\.html/, { timeout: 10000 });
+    await P.page.fill('#a-email', 'pl@bzp.test'); await P.page.fill('#a-pw', PW);
+    await P.page.click('#f-anmelden button[type=submit]');
+    await P.page.waitForURL(/index\.html/, { timeout: 15000 });
+    ok(await dialogDa(P.page), 'NL: nach Abmelden und neuer Anmeldung der Projektdialog');
+    ok((await dialog(P.page)) === 1, 'NL: Dialog sichtbar, Plan nicht von allein geöffnet');
+  } finally { await P.ctx.close().catch(() => {}); }
+}
+
 // I6: geteilter Rechner, zwei Tabs: Abmelden in Tab 1 beendet auch Tab 2
 async function ZWEI_TABS({ pb, base, browser }) {
   console.log('— ZWEI TABS (I6)');
@@ -1248,7 +1293,7 @@ async function DAUERHAFT_5XX({ pb, base, browser }) {
   } finally { await P.ctx.close().catch(() => {}); }
 }
 
-const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, DAUERHAFT_5XX };
+const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, NEU_LADEN, DAUERHAFT_5XX };
 const i = process.argv.indexOf('--nur');
 const nur = i > 0 ? (process.argv[i + 1] || '').toUpperCase().replace(' ', '_') : null;
 if (nur && !ABSCHNITTE[nur]) { console.error('Unbekannter Abschnitt: ' + nur + ' (' + Object.keys(ABSCHNITTE).join(', ') + ')'); process.exit(2); }

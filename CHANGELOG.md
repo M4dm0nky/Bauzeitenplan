@@ -3,6 +3,10 @@
 Neueste Version oben. Gepflegt beim Versionswechsel (`node tools/version.mjs`),
 nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
+## Unveröffentlicht
+
+- **Behoben:** Neu laden im selben Tab (⌘R, Versionswechsel, Zurück/Vor) öffnet den Plan des Tabs wieder statt des Projektdialogs. Ein neuer Tab oder Browserstart zeigt weiter den Dialog. Merker: `sessionStorage bzp_tab_plan`. Prüfung `NEU_LADEN` in `verify-mehrbenutzer`.
+
 ## 1.1.0 — 2026-11-30 — Enter übernimmt Datum (Safari), eigene Phasen-Arten
 
 - **Behoben (Schlussreview):** Eine Phase mit nicht mehr vorhandener Art (anderswo gelöscht) lässt sich wieder in Datum/Name ändern; das Auswahlfeld zeigt «⚠ … (gelöscht)». Der Projektzeitraum sendet nur Felder, die der Entwurf berührt oder mitverschoben hat. `entwurf.js` hat nur noch einen seitenweiten Klick-Hörer.
