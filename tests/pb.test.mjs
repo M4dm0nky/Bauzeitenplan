@@ -529,6 +529,12 @@ test('I6: speicherGeaendert: abgemeldet → beendet (manuell); dieselbe Sitzung 
   o.pb.speicherGeaendert();   // kein Speicher lesbar: kein Abmelden
 });
 
+test('423 «Plan gesperrt (Chef-Modus)»: code chef, chef = User-id (auch im Batch aufgelöst)', async () => {
+  const antwort = { status: 400, body: { message: 'Batch transaction failed.', data: { requests: { 0: { index: 0, response: { status: 423, message: 'Plan gesperrt (Chef-Modus)', data: { code: { code: 'chef', message: 'Gesperrt' }, chef: { code: 'u9', message: 'chef' } } } } } } } };
+  const { pb } = neu([antwort], { speicher: angemeldet() });
+  const r = await pb.batch([{ method: 'PATCH', url: '/api/collections/vorgaenge/records/x', body: {} }]);
+  assert.deepEqual([r.ok, r.status, r.code, r.chef, r.index], [false, 423, 'chef', 'u9', 0]);
+});
 for (const [name, fn] of tests) {
   try { await fn(); pass++; console.log('  ✓ ' + name); }
   catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + e.message); }

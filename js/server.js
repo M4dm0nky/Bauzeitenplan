@@ -90,6 +90,8 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
   let kette = Promise.resolve();
   let handler = null;
   let stopAbo = null;
+  let beiChef = null;       // Rückruf bei Chef-Wechsel (Realtime), siehe abonnieren
+  let chefBekannt = '';     // zuletzt bekannter Chef (user-id oder ''), damit nur Wechsel gemeldet werden
 
   let letzterBatch = -Infinity;   // Zeit des letzten Batch-Aufrufs (`uhr`, unabhängig von `jetzt`)
   let abbruch = 0;                // zählt beenden(): ein laufender Backoff erkennt daran, dass sein Server geschlossen wurde
@@ -250,6 +252,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     if (istAuth(r)) return { ok: false, abgemeldet: true };
     if (istVoruebergehend(r)) return { ok: false, limit: true };   // 429/5xx/408/Nicht-JSON, auch innen: nichts verwerfen, später wiederholen
     const m = meta[r.index ?? -1];
+    if (r.code === 'chef') return { ok: false, chefGesperrt: { chef: r.chef || '' } };   // Chef-Modus: weder Konflikt noch offline, die Änderung ist hinfällig
     if (r.code === 'rev' && m) return { ok: false, konflikt: [{ coll: m.coll, eid: m.eid, art: m.art, ...(await holeFremd(m.coll, m.eid)) }] };
     // Ändern/Löschen eines Datensatzes, den es nicht mehr gibt (404): fremd gelöscht. Eine Regelabsage
     // (kein Recht) antwortet am Server ebenfalls 404; darum gilt «gelöscht» nur, wenn er auch nicht lesbar ist.
@@ -321,7 +324,9 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       }
       stand = neuerStand;
       const mitglieder = mi.ok ? mi.items.map((m) => ({ user_id: m.user_id, rolle: m.rolle, gewerke: Array.isArray(m.gewerke) ? m.gewerke : [] })) : [];
-      return { ok: true, state: zusammensetzen(teile, reihe), rolle: rolleVon(pb.auth?.record, gelesen.plaene[0], mi.ok ? mi.items : []), mitglieder };
+      const planRec = gelesen.plaene[0];
+      chefBekannt = planRec.chef || '';   // Ausgangswert für beiChef (Realtime meldet nur Wechsel)
+      return { ok: true, state: zusammensetzen(teile, reihe), rolle: rolleVon(pb.auth?.record, planRec, mi.ok ? mi.items : []), mitglieder, chef: planRec.chef || '', chefSeit: planRec.chef_seit || '' };
     });
   }
 
@@ -329,6 +334,11 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     stopAbo?.();
     stopAbo = pb.abo(COLLS, ({ thema, action, record }) => {
       if (!handler || !record || record.plan_id !== id) return;
+      // Chef-Modus: Sperren/Lösen lässt die rev unverändert, der Inhalts-Pfad unten würde es als «schon gehört» verwerfen.
+      if (thema === 'plaene' && action === 'update' && beiChef && (record.chef || '') !== chefBekannt) {
+        chefBekannt = record.chef || '';
+        beiChef({ chef: chefBekannt, seit: record.chef_seit || '' });
+      }
       const eid = eidVon(thema, record);
       const art = action === 'delete' ? 'delete' : action === 'create' ? 'create' : 'update';
       if (istEcho(`${thema}|${eid}|${record.rev}|${art}`)) return; // eigenes Echo
@@ -363,10 +373,24 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     offenVerwerfen() { queue = []; vorhergesagt.clear(); },
     get offen() { return queue.map((e) => e.aend); },
     /** beiFremd({coll, eid, objekt|null}) für Änderungen anderer; eigene Echos werden verschluckt. Gibt stop() zurück. */
-    abonnieren(beiFremd) {
+    abonnieren(beiFremd, beiChefWechsel) {
       handler = beiFremd;
+      beiChef = beiChefWechsel || null;
       aboStarten();
-      return () => { stopAbo?.(); stopAbo = null; handler = null; };
+      return () => { stopAbo?.(); stopAbo = null; handler = null; beiChef = null; };
+    },
+    /** Chef-Modus ein/aus: schreibt plaene.chef (ich selbst bzw. ''), OHNE rev (rev bleibt, der Hook erlaubt nur diesen einen Wechsel).
+     *  → {ok:true} | {ok:false, error, offline?} */
+    chefSetzen(an) {
+      return seriell(async () => {
+        const s = await sitzung(pb);
+        if (s) return { ok: false, error: s.offline ? 'Keine Verbindung zum Server.' : s.abgemeldet ? 'Anmeldung abgelaufen.' : 'Der Server antwortet gerade nicht.', offline: !!s.offline };
+        const rid = stand.get('plaene').get(id)?.id;
+        if (!rid) return { ok: false, error: 'Plan nicht gefunden.' };
+        const r = await batchDrosselt([{ method: 'PATCH', url: `/api/collections/plaene/records/${rid}`, body: { chef: an ? pb.auth?.record?.id : '' } }]);
+        if (r.ok) { chefBekannt = an ? pb.auth?.record?.id : ''; return { ok: true }; }
+        return { ok: false, error: istNetz(r) ? 'Keine Verbindung zum Server.' : istLimit(r) ? 'Zu viele Anfragen – bitte kurz warten.' : (r.message || 'Der Server hat abgelehnt.'), offline: istNetz(r) };
+      });
     },
     /** Nach einer Token-Erneuerung: Verbindung neu aufbauen, damit sie das neue Token trägt. */
     neuAbonnieren() { if (handler) aboStarten(); },

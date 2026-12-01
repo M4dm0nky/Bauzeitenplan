@@ -9,6 +9,9 @@ const LEITUNG = ['superadmin', 'besitzer', 'produktionsleitung'];
 const ROLLEN = [...LEITUNG, 'bearbeiter', 'gewerkeleiter', 'betrachter'];
 
 export const darfBearbeiten = (r) => !!r && ROLLEN.includes(r.rolle) && r.rolle !== 'betrachter';
+/** Chef-Modus ein-/ausschalten darf nur Besitzer und Produktionsleitung (der Superadmin löst nur eine fremde Sperre in der Verwaltung). */
+export const darfChef = (r) => !!r && (r.rolle === 'besitzer' || r.rolle === 'produktionsleitung');
+const chefSperreText = (name) => `Plan gesperrt: ${name || 'jemand anderes'} bearbeitet (Chef-Modus)`;
 export const darfMitglieder = (r) => !!r && LEITUNG.includes(r.rolle);
 /** Bedarfsstatus setzen (bestätigen/ablehnen) darf nur die Leitung. */
 export const darfBedarfStatus = (r) => !!r && LEITUNG.includes(r.rolle);
@@ -60,7 +63,9 @@ const nurText = (gewerke, gewerkName) => (gewerke.length
 // → null (erlaubt) oder der Text des ERSTEN Fehlers.
 // rolle: {rolle, gewerke}; aend: aenderungen(vorher, nachher); vorher: Plan-Zustand
 // vor der Änderung (für den Nachfolger einer Verknüpfung); gewerkName: id → Name.
-export function rechteFehler(rolle, aend, vorher, gewerkName = (id) => id) {
+// chef: null | {name} = ein ANDERER ist Chef (Chef-Modus): dann ist jede Änderung gesperrt, für alle Rollen
+// (der Server antwortet 423, auch dem Superadmin). Ich selbst als Chef → null übergeben.
+export function rechteFehler(rolle, aend, vorher, gewerkName = (id) => id, chef = null) {
   if (!rolle || !ROLLEN.includes(rolle.rolle)) return TXT.keinZugang;
   const rl = rolle.rolle;
   const A = (c) => (aend && aend[c]) || { anlegen: [], aendern: [], loeschen: [] };
@@ -70,6 +75,7 @@ export function rechteFehler(rolle, aend, vorher, gewerkName = (id) => id) {
     alle[c] = a.anlegen.length + a.aendern.length + a.loeschen.length;
   }
   if (!Object.values(alle).some(Boolean)) return null;
+  if (chef) return chefSperreText(chef.name);
   if (rl === 'betrachter') return TXT.betrachter;
   const gl = rl === 'gewerkeleiter';
   const eigene = rolle.gewerke || [];

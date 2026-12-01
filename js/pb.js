@@ -3,7 +3,7 @@
 // setInterval kommen von außen (Standard: globalThis), damit alles in Node testbar
 // bleibt. Kein Aufruf wirft: jede Anfrage liefert { ok:true, … } oder
 // { ok:false, status, code, message [, eid, rev, index] }.
-//   code: 'rev' (Versionskonflikt, mit eid + rev = aktuelle Version), 'auth' (401),
+//   code: 'rev' (Versionskonflikt, mit eid + rev = aktuelle Version), 'chef' (423, Chef-Modus, chef = User-id), 'auth' (401),
 //         'verboten' (403), 'limit' (429: Rate Limit, vorübergehend, auch als inneres 429 eines Batches), 'netz' (kein Kontakt, status 0), sonst 'fehler'.
 //         'antwort' (2xx, aber kein/falsches JSON, fehlendes Token, zu viele Seiten),
 //         'abgebrochen' (Anmeldung/Erneuerung wurde von abmelden()/anderer Anmeldung überholt).
@@ -58,6 +58,9 @@ function fehlerForm(status, body) {
     e.code = 'rev';
     if (d.eid?.code !== undefined) e.eid = d.eid.code;
     if (d.rev?.code !== undefined && Number.isFinite(Number(d.rev.code))) e.rev = Number(d.rev.code);
+  } else if (d.code?.code === 'chef') {   // 423: Plan gesperrt (Chef-Modus); chef = User-id des Chefs
+    e.code = 'chef';
+    if (d.chef?.code !== undefined) e.chef = String(d.chef.code);
   } else if (st === 401) e.code = 'auth';
   else if (st === 403) e.code = 'verboten';
   else if (st === 429) e.code = 'limit';

@@ -7,7 +7,7 @@ import { createStore, verschiebeZeit, SHIFT_MAX_TAGE, SHIFT_MAX_MIN } from './st
 import { createRepo, serialize, deserialize } from './persistence.js';
 import { createPb, apiBasis, ERNEUERN_MS } from './pb.js';
 import { createServerPlan, listePlaene, ladeBackoff } from './server.js';
-import { rechteFehler, darfPlanAnlegen, darfMitglieder, darfBedarfStatus } from './rechte.js';
+import { rechteFehler, darfPlanAnlegen, darfMitglieder, darfBedarfStatus, darfChef } from './rechte.js';
 import { openMitglieder, openVerwaltung } from './mitglieder.js';
 import { anwenden, umkehren, aenderungen, istLeer, zerlegen, zusammensetzen } from './aenderungen.js';
 import { abgelaufenEntscheid, huellenKonflikte, eintragTitel, gruppen, fremdUebernehmen, ohne, meineBehalten, wiederherstellen, offeneSchluessel, uebernehmeOhneOffene } from './konflikt.js';
@@ -214,6 +214,7 @@ async function open(planId, { still = false } = {}) {
   schliesseServer();
   server = srv;
   rolle = r.rolle;
+  chefId = r.chef || '';
   offline = false;
   kopieModus = null; clearTimeout(kopieWiederTimer);
   if (store) {
@@ -230,7 +231,8 @@ async function open(planId, { still = false } = {}) {
     store = createStore(r.state, storeOptionen());
     mount();
   }
-  stopAbo = srv.abonnieren(beiFremd);
+  stopAbo = srv.abonnieren(beiFremd, beiChef);
+  if (chefId) setzeChef(chefId);
   repo.setActive(r.state.project.id);   // wirft nie (persistence.js)
   tabPlanSetze(planId);
   refreshChrome();
@@ -353,6 +355,8 @@ function mount() {
   // Stromausfall wieder live sein, ohne dass jemand hinläuft.
   const wantLive = lsLies('bzp_live') === '1';
   $('live').onclick = () => setLive(!gantt.isLive);
+  $('chef').onclick = () => chefUmschalten();
+  syncChefAnzeige();
   $('vz-minus').onclick = () => setVersatz(gantt.versatz - 1);
   $('vz-plus').onclick = () => setVersatz(gantt.versatz + 1);
   // Nur `change`, nie zusätzlich `blur` — dieselbe Falle wie in der Tabelle.
@@ -556,7 +560,7 @@ const reihe = (fn) => { const p = ablauf.then(fn); ablauf = p.catch((e) => conso
 const gewerkName = (id) => store.state.gewerke.find((g) => g.id === id)?.name || id;
 const storeOptionen = () => ({
   // Dieselben Regeln wie der Server (js/rechte.js); der Server bleibt die Sicherheit.
-  pruefe: (vorher, nachher, aend) => rechteFehler(rolle, aend, vorher, gewerkName),
+  pruefe: (vorher, nachher, aend) => rechteFehler(rolle, aend, vorher, gewerkName, chefSperre()),   // Chef-Modus: ein anderer ist Chef → alles gesperrt
   // Undo/Redo ohne Leitungsrecht: der Bedarfsstatus kommt nicht zurück (Server würde ablehnen), siehe store.js
   undoOhneStatus: () => !!rolle && !darfBedarfStatus(rolle),
   gesperrt: () => (!server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
@@ -601,6 +605,7 @@ const NUR_TEXT = {
   betrachter: '👁 Nur ansehen',
   abgemeldet: '🔑 Anmeldung abgelaufen – lokale Kopie',
 };
+const nurText = (grund) => (grund === 'chef' ? `🔒 Gesperrt – ${chefName(chefId)} bearbeitet` : NUR_TEXT[grund]);
 // Die Marke «Offline» erscheint erst nach MARKE_MS ohne Verbindung (kurze Aussetzer flackern nicht);
 // bis dahin steht sie mit `visibility:hidden` (data-an="0") und hält ihren Platz. Alle anderen Gründe sofort.
 const MARKE_MS = 3000;
@@ -612,7 +617,7 @@ function setNurAnsicht(grund) {
     const warteGleich = grund === 'offline' && m.dataset.grund === 'offline';  // läuft schon: Timer nicht neu starten
     if (!warteGleich) { clearTimeout(markeTimer); markeTimer = null; }
     m.hidden = !grund;
-    m.textContent = grund ? NUR_TEXT[grund] : '';
+    m.textContent = grund ? nurText(grund) : '';
     m.dataset.grund = grund || '';
     if (grund === 'offline') {
       if (!warteGleich) {
@@ -623,8 +628,87 @@ function setNurAnsicht(grund) {
   }
   felderSperren(!!grund);
 }
-const nurAnsichtGrund = () => kopieModus || (offline ? 'offline' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
-const syncNurAnsicht = () => setNurAnsicht(nurAnsichtGrund());
+const nurAnsichtGrund = () => kopieModus || (offline ? 'offline' : chefSperre() ? 'chef' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
+const syncNurAnsicht = () => { setNurAnsicht(nurAnsichtGrund()); syncChefAnzeige(); };
+
+// ── Chef-Modus (#15) ─────────────────────────────────────────────────────────
+// Zustand: `chefId` (user-id des Chefs oder ''). Quellen: srv.laden() (open, ladeStand) und Realtime (srv.abonnieren, beiChef).
+// Gesperrt ist man, wenn ein ANDERER Chef ist (`chefSperre()`): Vorabprüfung in storeOptionen.pruefe, Grund 'chef' in
+// setNurAnsicht. Der Knopf #chef und die Marke #hd-chef gehören allein `syncChefAnzeige()`.
+let chefId = '';
+const chefNamen = new Map();   // user-id → Anzeigename (aus users, einmal je Chef geholt)
+const meineId = () => pb.auth?.record?.id || '';
+const nameVon = (u) => (u?.name || '').trim() || (u?.email || '').trim() || '';
+function chefName(id) {
+  if (!id) return '';
+  if (id === meineId()) return nameVon(pb.auth?.record) || 'du';
+  return chefNamen.get(id) || 'jemand anderes';
+}
+/** null (keine Sperre) | {name}: ein anderer ist Chef. */
+const chefSperre = () => (server && chefId && chefId !== meineId() ? { name: chefName(chefId) } : null);
+function setzeChef(id) {
+  chefId = id || '';
+  if (chefId && chefId !== meineId() && !chefNamen.has(chefId)) {
+    const merke = chefId;
+    pb.liste('users', `id="${merke.replace(/[^A-Za-z0-9_-]/g, '')}"`).then((r) => {
+      const n = r.ok && nameVon(r.items?.[0]);
+      if (n) { chefNamen.set(merke, n); if (chefId === merke) syncNurAnsicht(); }
+    }).catch(() => {});
+  }
+  syncNurAnsicht();
+}
+function syncChefAnzeige() {
+  const knopf = $('chef'), marke = $('hd-chef');
+  if (!knopf || !marke) return;
+  const ich = !!chefId && chefId === meineId();
+  const fremd = !!chefId && !ich;
+  knopf.hidden = !(server && (ich || darfChef(rolle)));
+  knopf.setAttribute('aria-pressed', String(ich));
+  knopf.disabled = offline || fremd;
+  knopf.title = offline ? 'Chef-Modus ein/aus nur mit Verbindung'
+    : fremd ? `${chefName(chefId)} ist Chef – nur er kann den Chef-Modus beenden`
+      : ich ? 'Chef-Modus beenden'
+        : 'Chef-Modus: nur du kannst den Plan ändern, alle anderen sehen ihn nur';
+  marke.hidden = !(server && ich);
+}
+async function chefUmschalten() {
+  const srv = server;
+  if (!srv || !store || offline) return;
+  const ich = !!chefId && chefId === meineId();
+  if (!ich) {
+    if (chefId) return;   // ein anderer ist Chef: Knopf ist gesperrt
+    const w = await askDialog({
+      title: 'Chef-Modus einschalten?',
+      message: ['Alle anderen können den Plan dann nur noch ansehen, bis du den Chef-Modus beendest.', 'Du kannst danach auch ohne Internet weiterarbeiten.'],
+      buttons: [{ label: 'Abbrechen', value: null }, { label: 'Chef-Modus einschalten', value: true, primary: true }],
+    });
+    if (!w || srv !== server) return;
+    const r = await srv.chefSetzen(true);
+    if (srv !== server) return;
+    if (!r.ok) { toast(r.error || 'Chef-Modus ließ sich nicht einschalten.', 'bad'); return; }
+    setzeChef(meineId());
+    toast('Chef-Modus an – alle anderen sehen nur noch');
+    return;
+  }
+  // Beenden: ungesendete Änderungen gehen zuerst raus, erst dann wird die Sperre gelöst.
+  if (srv.offen.length || wartend > 0 || geparkt.length) {
+    const w = await askDialog({
+      title: 'Chef-Modus beenden?',
+      message: ['Es gibt noch nicht gesendete Änderungen. Sie werden zuerst gesendet, dann endet der Chef-Modus.'],
+      buttons: [{ label: 'Abbrechen', value: null }, { label: 'Senden und beenden', value: true, primary: true }],
+    });
+    if (!w || srv !== server) return;
+    await reihe(async () => {});   // was gerade unterwegs ist, abwarten
+    if (srv.offen.length) await reihe(async () => { const e = await srv.wiederVerbunden(); await ergebnis(srv, e, e.aend); });
+    if (srv !== server) return;
+    if (srv.offen.length || geparkt.length) { toast('Die Änderungen ließen sich nicht senden – der Chef-Modus bleibt an.', 'bad'); return; }
+  }
+  const r = await srv.chefSetzen(false);
+  if (srv !== server) return;
+  if (!r.ok) { toast(r.error || 'Chef-Modus ließ sich nicht beenden.', 'bad'); return; }
+  setzeChef('');
+  toast('Chef-Modus beendet');
+}
 
 // Felder in Seitenpanel, Tabelle, Einrichten und Bedarf: Text schreibgeschützt, Auswahl gesperrt.
 // Sie werden bei jedem Neuaufbau neu gesetzt (MutationObserver in mount()).
@@ -735,6 +819,14 @@ async function ergebnis(srv, r, eigene) {
     if (r.abgemeldet) { zuLogin('401'); return; }
     if (r.offline) { setOffline(true); return; }       // bleibt in srv.offen, geht später raus
     if (r.limit) { planeLimitWieder(srv); return; }    // 429 hält an: bleibt in srv.offen («offen (n)»), nächster Versuch nach 15 s
+    if (r.chefGesperrt) {   // Chef-Modus: Änderung hinfällig (kein Konflikt, nicht offline). Sie und alles, was darauf aufbaut, wird zurückgenommen.
+      setzeChef(r.chefGesperrt.chef);
+      const alle = [r.aend, ...srv.offen].filter(Boolean);
+      srv.offenVerwerfen();
+      for (const a of alle.reverse()) zuruecknehmen(a);   // zuruecknehmen lädt den Serverstand nach
+      toast('Plan gesperrt (Chef-Modus) – Änderung nicht gespeichert', 'bad', 6000);
+      return;
+    }
     if (r.zuGross) {
       await askDialog({ title: 'Zu viele Änderungen auf einmal', message: ['Diese Änderung ist für einen Schritt zu groß und wurde nicht gesendet.', 'Sie wird hier zurückgenommen. Mach sie in kleineren Schritten.'], buttons: [{ label: 'OK', value: true, primary: true }] });
       zuruecknehmen(eigene);
@@ -854,6 +946,12 @@ async function macheUndo(wieder) {
 // ── Fremdänderungen (Realtime) ──────────────────────────────────────────────
 // Mehrere Ereignisse (ein Batch eines anderen = viele Datensätze) in einem Schritt anwenden.
 let fremdListe = [], fremdTimer = null;
+// Realtime: der Chef hat gewechselt (Plan-Datensatz, rev unverändert).
+function beiChef({ chef }) {
+  setzeChef(chef);
+  if (chef && chef !== meineId()) toast(`${chefName(chef)} hat den Chef-Modus eingeschaltet – der Plan ist gesperrt`);
+  else if (!chef) { toast('Chef-Modus beendet – du kannst wieder bearbeiten'); nachladen(); }
+}
 function beiFremd(e) {
   fremdListe.push(e);
   if (!fremdTimer) fremdTimer = setTimeout(fremdAnwenden, 120);
@@ -908,7 +1006,7 @@ async function ladeStand(srv) {
   if (!l.ok) return;
   ladeVersuche = 0;
   rolle = l.rolle;          // eine geänderte Rolle gilt sofort (Mitglieder-Dialog, Einladung angenommen)
-  syncNurAnsicht();
+  setzeChef(l.chef);        // ruft syncNurAnsicht
   uebernehmeStand(l.state);   // Eingaben während des Ladens werden nicht überrollt
 }
 // Server-Stand anwenden, ohne Datensätze mit offener eigener Änderung zu überschreiben.
@@ -933,7 +1031,7 @@ function schliesseServer() {
   clearTimeout(limitTimer); limitTimer = null; limitRunden = 0;
   clearTimeout(ladeTimer); ladeTimer = null; ladeVersuche = 0;
   server?.beenden?.();     // ein laufender 429-Wiederversuch sendet nichts mehr
-  server = null; offline = false; rolle = null; kopieModus = null;
+  server = null; offline = false; rolle = null; kopieModus = null; chefId = '';
   geparkt.length = 0;
   syncNurAnsicht();
   paintSpeicher();
@@ -2108,7 +2206,7 @@ function mitgliederOeffnen() {
 }
 function verwaltungOeffnen() {
   if (!pb.auth?.record?.superadmin) return;
-  openVerwaltung({ pb, toast });
+  openVerwaltung({ pb, toast, askDialog });
 }
 
 function projektMenue() {

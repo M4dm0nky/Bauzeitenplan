@@ -6,7 +6,7 @@
 // Dialog nur an — er wird nirgends gespeichert (nicht im Plan, Export oder in der Kopie).
 import { el } from './dom.js';
 import { gewerkVar, gewerkInkVar, gewerkTexture } from './palette.js';
-import { ROLLEN, mitgliederListe, rolleGewerke, einladungPruefen, entfernenInfo, verwaltungListe, leitungSchalterGesperrt, fehlerText } from './mitglieder-logik.js';
+import { ROLLEN, mitgliederListe, rolleGewerke, einladungPruefen, entfernenInfo, verwaltungListe, leitungSchalterGesperrt, fehlerText, chefSeitText } from './mitglieder-logik.js';
 
 const idFilter = (ids) => ids.map((i) => 'id="' + String(i).replace(/[^A-Za-z0-9_-]/g, '') + '"').join(' || ');
 const planFilter = (id) => 'plan_id="' + String(id).replace(/["\\]/g, '') + '"';
@@ -280,10 +280,11 @@ export function openMitglieder(opt) {
 /**
  * Verwaltung (nur Superadmin): Konten mit Schalter «Produktionsleitung», alle Pläne mit Besitzer.
  * Das Ändern des Besitzers ist bewusst nicht Teil dieses Dialogs (siehe Task-11-Bericht).
- * opt: { pb, toast }
+ * Gesperrte Pläne (Chef-Modus) zeigen «👑 Chef seit …» und «Sperre lösen».
+ * opt: { pb, toast, askDialog }
  */
 export function openVerwaltung(opt) {
-  const { pb, toast } = opt;
+  const { pb, toast, askDialog } = opt;
   const o = overlay('vw-dlg');
   const box = o.box; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Verwaltung');
   let hinweis = '';
@@ -331,6 +332,24 @@ export function openVerwaltung(opt) {
     for (const p of d.plaene) {
       const z = el('div', 'mg-zeile'); z.dataset.plan = p.plan_id;
       z.append(personSpalte(p.name, p.venue), el('span', 'mg-rolle-text', '👑 ' + p.besitzer), el('span', 'mg-leer', p.mitglieder + (p.mitglieder === 1 ? ' Mitglied' : ' Mitglieder')));
+      if (p.chef !== null) {   // Chef-Modus: der Plan ist für alle außer dem Chef gesperrt
+        const seit = chefSeitText(p.chefSeit);
+        const sp = el('span', 'mg-rolle-text mg-chef', '🔒 Chef-Modus: ' + p.chef + (seit ? ' seit ' + seit : ''));
+        const los = knopf('Sperre lösen', 'mg-chef-los'); 
+        los.onclick = async () => {
+          const w = await askDialog({
+            title: 'Sperre lösen?',
+            message: ['«' + p.name + '» wird von ' + p.chef + ' bearbeitet (Chef-Modus).', 'Wenn du die Sperre löst, können alle den Plan wieder ändern. Noch nicht gesendete Änderungen des Chefs gehen dann womöglich nicht mehr durch.'],
+            buttons: [{ label: 'Abbrechen', value: null, primary: true }, { label: 'Sperre lösen', value: true, danger: true }],
+          });
+          if (!w) return;
+          box.querySelectorAll('button').forEach((n) => { n.disabled = true; });
+          const r = await pb.batch([{ method: 'PATCH', url: '/api/collections/plaene/records/' + p.id, body: { chef: '' } }]);
+          if (!r.ok) { hinweis = fehlerText(r); toast(hinweis, 'bad'); } else { hinweis = ''; toast('Sperre von «' + p.name + '» gelöst.'); }
+          await neuZeichnen();
+        };
+        z.append(sp, los);
+      }
       pl.append(z);
     }
     box.append(pl);

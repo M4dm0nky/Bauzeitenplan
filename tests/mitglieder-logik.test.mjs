@@ -1,6 +1,6 @@
 // Mitglieder-Logik (DOM-frei): Liste zusammenführen, Eingaben prüfen, Fehlertexte.
 // Datenformen wie PocketBase sie liefert (mitglieder.gewerke als Liste, ablauf als «JJJJ-MM-TT hh:mm:ss.sssZ»).
-import { mitgliederListe, rolleGewerke, einladungPruefen, entfernenInfo, verwaltungListe, leitungSchalterGesperrt, fehlerText, LIMIT_HINWEIS } from '../js/mitglieder-logik.js';
+import { mitgliederListe, rolleGewerke, einladungPruefen, entfernenInfo, verwaltungListe, leitungSchalterGesperrt, fehlerText, LIMIT_HINWEIS, chefSeitText } from '../js/mitglieder-logik.js';
 import assert from 'node:assert/strict';
 
 let pass = 0, fail = 0;
@@ -74,6 +74,21 @@ test('fehlerText: 429 → Hinweis, Netz, sonst Servertext', () => {
   assert.equal(LIMIT_HINWEIS, 'Zu viele Anfragen – bitte kurz warten.');
   assert.match(fehlerText({ code: 'netz' }), /Keine Verbindung/);
   assert.equal(fehlerText({ code: 'verboten', message: 'Nur die Produktionsleitung darf einladen.' }), 'Nur die Produktionsleitung darf einladen.');
+});
+
+test('verwaltungListe: gesperrter Plan trägt Chef-Name und Zeit; freie Pläne haben chef null', () => {
+  const v = verwaltungListe({
+    users: [{ id: 'u2', name: 'Ann' }, { id: 'u3', name: '', email: 'bo@x.de' }],
+    plaene: [{ plan_id: 'p', besitzer: 'u2', daten: { name: 'Fest' }, chef: 'u3', chef_seit: '2026-12-01 10:30:00.000Z' }, { plan_id: 'q', besitzer: 'u2', daten: { name: 'Frei' }, chef: '', chef_seit: '' }],
+  });
+  const p = v.plaene.find((x) => x.plan_id === 'p'), q = v.plaene.find((x) => x.plan_id === 'q');
+  assert.deepEqual([p.chef, p.chefSeit], ['bo@x.de', '2026-12-01 10:30:00.000Z']);
+  assert.equal(q.chef, null);
+});
+test('chefSeitText: lokale Zeit aus PocketBase-Zeitstempel; leer/ungültig → leer', () => {
+  assert.match(chefSeitText('2026-12-01 10:30:00.000Z'), /01\.12\.2026.*11:30/);
+  assert.equal(chefSeitText(''), '');
+  assert.equal(chefSeitText('quatsch'), '');
 });
 
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);

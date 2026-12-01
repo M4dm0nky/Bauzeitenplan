@@ -54,6 +54,7 @@ function fakePb({ user = ME } = {}) {
           const r = recs.find((x) => x.id === rid);
           const rev = q.method === 'DELETE' ? Number(/rev=(\d+)/.exec(q.url)?.[1]) : q.body.rev;
           if (!r) return fehler(404, 'fehler');
+          if (q.method === 'PATCH' && coll === 'plaene' && 'chef' in q.body && !('rev' in q.body)) { Object.assign(r, q.body); out.push(kl(r)); continue; } // Chef-Wechsel: rev bleibt (wie der Hook)
           if (r.rev !== rev) return fehler(409, 'rev', { eid: r.eid, rev: r.rev });
           if (q.method === 'DELETE') { recs.splice(recs.indexOf(r), 1); out.push(null); } else { Object.assign(r, q.body, { rev: r.rev + 1 }); out.push(kl(r)); }
         }
@@ -742,6 +743,53 @@ test('server.js: DOM-frei, keine Browser-Dialoge, kein Token', () => {
   assert.doesNotMatch(s, /\b(window|document|localStorage)\b|\bprompt\(|\bconfirm\(|\balert\(|eyJ/);
 });
 
+// ── Chef-Modus (#15) ────────────────────────────────────────────────────────
+const planRec = (pb) => pb.recs.find((r) => r.collectionName === 'plaene');
+test('laden liefert chef und chef_seit des Plans (leer: \'\')', async () => {
+  const { pb, sp } = await holen(KT);
+  let r = await sp.laden();
+  assert.deepEqual([r.chef, r.chefSeit], ['', '']);
+  Object.assign(planRec(pb), { chef: 'u9', chef_seit: '2026-12-01 10:00:00.000Z' });
+  r = await sp.laden();
+  assert.deepEqual([r.chef, r.chefSeit], ['u9', '2026-12-01 10:00:00.000Z']);
+});
+test('Realtime: Chef-Wechsel auf dem Plan kommt auch bei GLEICHER rev (beiChef), unveränderter Chef nur einmal je Wert', async () => {
+  const { pb, sp, planId } = await holen(KT);
+  await sp.laden();
+  const chefs = [];
+  sp.abonnieren(() => {}, (c) => chefs.push(c));
+  const rec = { plan_id: planId, id: planRec(pb).id, rev: planRec(pb).rev, daten: planRec(pb).daten };
+  pb.hoerer({ thema: 'plaene', action: 'update', record: { ...rec, chef: 'u9', chef_seit: 'S' } });
+  pb.hoerer({ thema: 'plaene', action: 'update', record: { ...rec, chef: 'u9', chef_seit: 'S' } });
+  pb.hoerer({ thema: 'plaene', action: 'update', record: { ...rec, chef: '', chef_seit: '' } });
+  assert.deepEqual(chefs, [{ chef: 'u9', seit: 'S' }, { chef: '', seit: '' }]);
+});
+test('chefSetzen: sperren schreibt {chef: meine id} OHNE rev; lösen schreibt {chef: \'\'}; Fehler → {ok:false, error}', async () => {
+  const { pb, sp } = await holen(KT);
+  await sp.laden();
+  pb.aufrufe.length = 0;
+  assert.deepEqual(await sp.chefSetzen(true), { ok: true });
+  assert.deepEqual(pb.aufrufe[0][0].body, { chef: 'u1' });
+  assert.equal(pb.aufrufe[0][0].method, 'PATCH');
+  assert.deepEqual(await sp.chefSetzen(false), { ok: true });
+  assert.deepEqual(pb.aufrufe[1][0].body, { chef: '' });
+  pb.batch = async () => ({ ok: false, status: 403, code: 'verboten', message: 'Chef-Modus: der Plan wird schon von jemand anderem bearbeitet.' });
+  const r = await sp.chefSetzen(true);
+  assert.deepEqual([r.ok, r.error], [false, 'Chef-Modus: der Plan wird schon von jemand anderem bearbeitet.']);
+  pb.batch = async () => ({ ok: false, status: 0, code: 'netz', message: 'x' });
+  assert.equal((await sp.chefSetzen(true)).ok, false);
+});
+test('423 beim Senden: {chefGesperrt:{chef}}, KEIN Konflikt, Eintrag verlässt die Schlange (aend zurück)', async () => {
+  const { pb, sp, state } = await holen(KT);
+  await sp.laden();
+  pb.batch = async () => ({ ok: false, status: 423, code: 'chef', chef: 'u9', message: 'Plan gesperrt (Chef-Modus)', index: 0 });
+  const a = kl(state); a.tasks[0].title = 'A';
+  const r = await sp.senden(aenderungen(state, a));
+  assert.deepEqual(r.chefGesperrt, { chef: 'u9' });
+  assert.equal(r.konflikt, undefined);
+  assert.ok(r.aend);
+  assert.equal(sp.offen.length, 0);
+});
 for (const [name, fn] of tests) {
   try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n      ')); }
 }
