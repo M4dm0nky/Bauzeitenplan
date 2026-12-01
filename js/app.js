@@ -6,7 +6,7 @@
 import { createStore, verschiebeZeit, SHIFT_MAX_TAGE, SHIFT_MAX_MIN } from './store.js';
 import { createRepo, serialize, deserialize } from './persistence.js';
 import { createPb, apiBasis, ERNEUERN_MS } from './pb.js';
-import { createServerPlan, listePlaene, ladeBackoff } from './server.js';
+import { createServerPlan, listePlaene, ladeBackoff, besitzMarke } from './server.js';
 import { rechteFehler, darfPlanAnlegen, darfMitglieder, darfBedarfStatus, darfChef } from './rechte.js';
 import { openMitglieder, openVerwaltung } from './mitglieder.js';
 import { anwenden, umkehren, aenderungen, istLeer, zerlegen, zusammensetzen } from './aenderungen.js';
@@ -159,7 +159,7 @@ async function frageAbgelaufen(n) {
   });
   abgelaufenFrage = false;
   if (abgelaufenEntscheid(wahl) === 'kopie' && store) {
-    repo.save(store.state, { server: true });      // die ungesendeten Änderungen stehen im Store: in die lokale Kopie
+    if (!(chefIch() && !besitz)) repo.save(store.state, { server: true });      // (ein Chef-Tab ohne Besitz lässt die Kopie des Besitzers stehen) die ungesendeten Änderungen stehen im Store: in die lokale Kopie
     if (zeigeKopie('abgemeldet')) return;
   }
   zuLoginLaeuft = true;
@@ -889,13 +889,22 @@ function besitzAnfordern(planId, srv, bis, warteMs = 1500) {
       }).catch(() => { bekommen(); });
     } else {
       const key = 'bzp_qo_' + planId, tab = Math.random().toString(36).slice(2);
-      let hat = false;
+      let hat = false, pruefend = false;
+      const lesen = () => { try { return JSON.parse(lsLies(key)); } catch (e) { return null; } };
       const marke = () => lsSchreibe(key, JSON.stringify({ tab, t: Date.now() }));
       const tick = () => {
         if (besitzHalter !== h) return;
-        if (hat) { marke(); return; }
-        let m = null; try { m = JSON.parse(lsLies(key)); } catch (e) { m = null; }
-        if (!m || m.tab === tab || Date.now() - m.t > 6000) { marke(); hat = true; bekommen(); }
+        const st = besitzMarke(lesen(), tab, Date.now());
+        if (hat) {
+          if (st === 'fremd') {   // ein anderer Tab hat übernommen (gedrosselte Zeitgeber im Hintergrund): Besitz sofort abgeben
+            hat = false; besitz = false; h.srv.besitzSetzen(false);
+            syncNurAnsicht(); paintSpeicher();
+          } else marke();
+          return;
+        }
+        if (st === 'fremd' || pruefend) return;
+        marke(); pruefend = true;   // Start-Rennen (beide lesen «frei»): schreiben, kurz warten, nur bei eigener Markierung gilt der Besitz
+        setTimeout(() => { pruefend = false; if (besitzHalter === h && besitzMarke(lesen(), tab, Date.now()) === 'meins') { hat = true; bekommen(); } }, 300);
       };
       const iv = setInterval(tick, 2000);
       h.frei = () => { clearInterval(iv); if (hat) lsEntf(key); };
@@ -1293,6 +1302,9 @@ function kopieSpaeter() { clearTimeout(kopieTimer); kopieTimer = setTimeout(kopi
 function kopieSchreiben() {
   clearTimeout(kopieTimer); kopieTimer = null;
   if (!store || !server || kopieAus) return;
+  // Ein Tab ohne Besitz schreibt die Kopie nicht, solange ein Chef-Modus läuft oder eine Schlange gespeichert ist: Inhalt und
+  // `bis`/`stand` (Besitzer) gehören zusammen, sonst fehlen der Kopie Einträge, die `bis` schon verspricht.
+  if (!besitz && (chefIch() || lsLies(QUEUE_KEY + store.state.project.id))) return;
   const r = repo.save(store.state, { server: true });
   // Chef: wer ich bin und bis zu welchem Eintrag der Warteschlange die Kopie sie enthält (Start ohne Netz öffnet sie bearbeitbar)
   // (nur der Besitzer der Warteschlange: andere Tabs schreiben `bis` und den Stand nie dazwischen)

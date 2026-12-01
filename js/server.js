@@ -101,6 +101,13 @@ function queueSpeicher(speicher, planId) {
   };
 }
 
+/** Fallback ohne Web Locks: wem gehört die Besitz-Markierung `{tab, t}`? → 'frei' | 'meins' | 'fremd' (fremd = ein anderer Tab, Herzschlag jünger als 6 s). */
+export function besitzMarke(m, tab, jetzt, ablaufMs = 6000) {
+  if (!m || typeof m !== 'object' || !m.tab) return 'frei';
+  if (m.tab === tab) return 'meins';
+  return jetzt - m.t > ablaufMs ? 'frei' : 'fremd';
+}
+
 export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standardWarte, uhr = Date.now, speicher = null }) {
   let id = planId;
   let stand = new Map(COLLS.map((c) => [c, new Map()])); // coll → eid → {id, rev, gehoert}: rev = Fassung, die die App zeigt (Basis eigener Änderungen), gehoert = höchste per Realtime/Laden gehörte rev
@@ -267,18 +274,28 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
 
   // Steht jede Änderung des Eintrags schon so am Server? (anlegen/ändern: gleicher Inhalt, löschen: weg)
   const stabil = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((n) => [n, x[n]])) : x));
+  // Reine Lesung: verändert `stand` NICHT (sonst rutscht die Basis eines Datensatzes auf die fremde Fassung und die eigene
+  // Änderung daran überschriebe sie später still). Erst wenn ALLES schon angewendet ist, werden die Fassungen übernommen.
   async function schonAngewendet(aend) {
+    const gelesen = [];   // [coll, key, rec|null]
     for (const c of COLLS) {
       const x = aend[c]; if (!x) continue;
-      for (const [o, soll] of [...x.anlegen.map((o) => [o, o]), ...x.aendern.map((e) => [{ id: e.vorher.id }, e.nachher])]) {
-        const f = await holeFremd(c, c === 'plaene' ? id : o.id);
-        if (f.unbekannt || f.fremd == null || stabil(f.fremd) !== stabil(soll)) return false;
+      const soll = [...x.anlegen.map((o) => [o.id, o]), ...x.aendern.map((e) => [e.vorher.id, e.nachher])];
+      for (const [eid, ziel] of soll) {
+        const key = c === 'plaene' ? id : eid;
+        const r = await pb.liste(c, c === 'plaene' ? planFilter(id) : eidFilter(id, key));
+        const rec = r.ok ? r.items[0] : null;
+        if (!rec || stabil(rec.daten ?? null) !== stabil(ziel)) return false;
+        gelesen.push([c, rec]);
       }
       for (const o of x.loeschen) {
-        const f = await holeFremd(c, c === 'plaene' ? id : o.id);
-        if (f.unbekannt || f.fremd != null) return false;
+        const key = c === 'plaene' ? id : o.id;
+        const r = await pb.liste(c, c === 'plaene' ? planFilter(id) : eidFilter(id, key));
+        if (!r.ok || r.items[0]) return false;
+        gelesen.push([c, null, key]);
       }
     }
+    for (const [c, rec, key] of gelesen) { if (rec) setze(c, rec); else stand.get(c).delete(key); }
     return true;
   }
 

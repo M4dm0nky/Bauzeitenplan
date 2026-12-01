@@ -1,7 +1,7 @@
 // Serverplan (js/server.js) gegen einen gefälschten pb mit Datenformen wie der echte Server
 // (Mitschnitt: tests/pb.test.mjs): Datensätze mit id/plan_id/eid/daten/rev/pos, Batch-Fehler
 // als {ok:false, status:409, code:'rev', eid, rev, index}.
-import { createServerPlan as erzeuge, listePlaene, ladeBackoff, BATCH_ABSTAND_MS, BACKOFF_MS, PLAN_VERSUCHE, LIMIT_VERSUCHE } from '../js/server.js';
+import { createServerPlan as erzeuge, besitzMarke, listePlaene, ladeBackoff, BATCH_ABSTAND_MS, BACKOFF_MS, PLAN_VERSUCHE, LIMIT_VERSUCHE } from '../js/server.js';
 import { aenderungen, zerlegen } from '../js/aenderungen.js';
 import { huellenKonflikte, fremdUebernehmen, ohne } from '../js/konflikt.js';
 import { createStore } from '../js/store.js';
@@ -950,6 +950,36 @@ test('verlorene Antwort: wiederhergestellter Eintrag, dessen Zielzustand schon a
   const f = createServerPlan({ pb, planId }); await f.laden(); await f.senden(aenderungen(state, aendere(state, 'Fremd zweites', 1)));
   const sp4 = createServerPlan({ pb, planId, speicher }); sp4.wiederherstellen(); await sp4.laden();
   assert.ok((await sp4.wiederVerbunden()).konflikt, 'abweichender Stand am Server bleibt Konflikt');
+});
+test('schonAngewendet liest nur: eine fremd geänderte zweite Datei behält ihre Basis (bleibt Konflikt, kein stilles Überschreiben)', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden(); sp.dauerhaftSetzen(true);
+  const exp = JSON.parse(JSON.stringify(sp.standExport()));
+  pb.netz = true;
+  const mein = aendere(aendere(state, 'Mein A', 0), 'Mein B', 1);
+  await sp.senden(aenderungen(state, mein));
+  pb.netz = false;
+  // Kollege: A genau wie meine Änderung (gleicher Inhalt, rev steigt), B anders
+  const f = createServerPlan({ pb, planId }); await f.laden();
+  assert.equal((await f.senden(aenderungen(state, aendere(aendere(state, 'Mein A', 0), 'Kollege B', 1)))).ok, true);
+  const sp2 = createServerPlan({ pb, planId, speicher });
+  sp2.standSetzen(exp);
+  sp2.wiederherstellen();
+  assert.ok((await sp2.wiederVerbunden()).konflikt, 'Konflikt (B weicht ab)');
+  // «Meine behalten» für A ist erledigt; jetzt meine Änderung an B allein: Basis muss die ALTE rev sein → Konflikt
+  const nurB = aendere(state, 'Mein B', 1);
+  const r = await sp2.senden(aenderungen(state, nurB));
+  assert.ok(r.konflikt, 'B bleibt Konflikt');
+  assert.equal((await createServerPlan({ pb, planId }).laden()).state.tasks[1].title, 'Kollege B');
+});
+test('besitzMarke: frei / meins / fremd (Herzschlag 6 s)', () => {
+  assert.equal(besitzMarke(null, 't1', 1000), 'frei');
+  assert.equal(besitzMarke({ tab: 't1', t: 900 }, 't1', 1000), 'meins');
+  assert.equal(besitzMarke({ tab: 't2', t: 900 }, 't1', 1000), 'fremd');
+  assert.equal(besitzMarke({ tab: 't2', t: 900 }, 't1', 7000), 'frei');
+  assert.equal(besitzMarke('kaputt', 't1', 1000), 'frei');
 });
 for (const [name, fn] of tests) {
   try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n      ')); }
