@@ -311,6 +311,29 @@ im Admin unter Collections → users → Mail templates (Texte deutsch, kein `/_
 
 Das Ergebnis bitte wie gewohnt in die Rückmeldung.
 
+## Nachtrag: Chef-Modus (Issue #15)
+
+Eine Migration und die geänderte Hook-Datei `hilfen.js` kommen zusätzlich auf TEST und **erst nach deiner Rückmeldung**
+auf LIVE (die App mit dem Chef-Knopf wird erst nach dieser Rückmeldung ausgeliefert; ohne den Knopf ändert sich für
+Nutzer nichts). Neue Felder `plaene.chef` und `plaene.chef_seit`; ist `chef` gesetzt, lehnt der Server jedes Schreiben
+in den Planinhalt durch andere mit HTTP 423 «Plan gesperrt (Chef-Modus)» ab. Derselbe Container `$CT` und dieselbe
+Sicherung wie in Schritt 3 oben **vorher**:
+
+```bash
+cd /tmp/bzp-phase2     # die drei Dateien aus dem Repo (Branch feat/chef-modus bzw. main nach dem Merge)
+docker cp 1700000006_chef.js "$CT":/app/pb_migrations/
+# Reihenfolge wie oben: ERST hilfen.js, DANN main.pb.js (main.pb.js ist unverändert, darf aber erneut kopiert werden)
+cp hilfen.js "$HOOKS/"
+cp main.pb.js "$HOOKS/"
+docker restart "$CT"
+docker logs --tail 50 "$CT" 2>&1 | grep -iE "error|panic|migrat"     # keine Fehler; «1700000006_chef.js» angewendet
+```
+
+Prüfen: `PB_SU_TOKEN=… node tools/verify-pb-regeln.mjs --gegen <api-url>` (Lesemodus, schreibt nie; Collection `plaene`
+hat danach `chef`/`chef_seit`) und im Admin unter Collections → plaene die beiden neuen Felder. Bitte `sha256sum` von
+`1700000006_chef.js`, `hilfen.js`, `main.pb.js` in die Rückmeldung. Rückgängig: Migration ist umkehrbar
+(`migrate down 1` im Container), `hilfen.js` auf den vorherigen Stand zurück.
+
 ## Offen aus Phase 1 (unverändert)
 
 1. **Mailversand Live** (Resend, Variante A): bis dahin geht auf Live kein «Passwort vergessen». Einladungen
