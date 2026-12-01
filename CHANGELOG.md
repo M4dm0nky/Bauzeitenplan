@@ -3,7 +3,7 @@
 Neueste Version oben. Gepflegt beim Versionswechsel (`node tools/version.mjs`),
 nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
-## Unveröffentlicht
+## 1.1.1 — 2026-12-01 — Neu laden bleibt im Plan
 
 - **Behoben:** Neu laden im selben Tab (⌘R, Versionswechsel, Zurück/Vor) öffnet den Plan des Tabs wieder statt des Projektdialogs. Ein neuer Tab oder Browserstart zeigt weiter den Dialog. Merker: `sessionStorage bzp_tab_plan`. Prüfung `NEU_LADEN` in `verify-mehrbenutzer`.
 
