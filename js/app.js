@@ -90,6 +90,11 @@ const tabPlanLies = () => { try { return sessionStorage.getItem(TAB_PLAN); } cat
 const tabPlanSetze = (id) => { try { sessionStorage.setItem(TAB_PLAN, id); } catch (e) { /* egal */ } };
 const tabPlanLoesche = () => { try { sessionStorage.removeItem(TAB_PLAN); } catch (e) { /* egal */ } };
 const lsSchreibe = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* Privatmodus: nur diese Sitzung */ } };
+const lsEntf = (k) => { try { localStorage.removeItem(k); } catch (e) { /* egal */ } };
+// Speicher der dauerhaften Warteschlange (Chef-Modus): werfen darf er, server.js fängt es ab.
+const lsSpeicher = { getItem: (k) => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v), removeItem: (k) => localStorage.removeItem(k) };
+// Lokale Kopie des Chefs: wer, mit welcher Rolle, und bis zu welchem Eintrag der Warteschlange die Kopie sie schon enthält.
+const CHEFKOPIE = 'bzp_ck_';
 
 const startAnsicht = () => {
   const q = new URLSearchParams(location.search);
@@ -139,13 +144,15 @@ function zuLogin(grund) {
 let abgelaufenFrage = false;
 async function frageAbgelaufen(n) {
   abgelaufenFrage = true;
+  const bleiben = chefIch();   // Chef-Modus: die Warteschlange steht dauerhaft im Speicher, sie geht nicht verloren
   const wahl = await askDialog({
     title: 'Anmeldung abgelaufen',
     message: [n === 1 ? 'Eine Änderung ist noch nicht gesendet.' : `${n} Änderungen sind noch nicht gesendet.`,
-      'Neu anmelden: Die Änderungen gehen verloren. Kopie ansehen: Der Stand bleibt sichtbar, ändern geht erst nach neuer Anmeldung.'],
+      bleiben ? 'Neu anmelden: Die Änderungen bleiben auf diesem Gerät gespeichert (Chef-Modus) und werden nach dem Anmelden gesendet, sobald du den Plan wieder öffnest. Kopie ansehen: Der Stand bleibt sichtbar.'
+        : 'Neu anmelden: Die Änderungen gehen verloren. Kopie ansehen: Der Stand bleibt sichtbar, ändern geht erst nach neuer Anmeldung.'],
     buttons: [
-      { label: 'Neu anmelden (Änderungen gehen verloren)', value: 'login', danger: true },
-      { label: 'Kopie ansehen', value: 'kopie', primary: true },
+      bleiben ? { label: 'Neu anmelden', value: 'login', primary: true } : { label: 'Neu anmelden (Änderungen gehen verloren)', value: 'login', danger: true },
+      { label: 'Kopie ansehen', value: 'kopie', primary: !bleiben },
     ],
   });
   abgelaufenFrage = false;
@@ -203,11 +210,24 @@ async function open(planId, { still = false } = {}) {
       ],
     });
     if (wahl !== 'weg') return false;
+    server?.offenVerwerfen();   // «Verwerfen» gilt auch für die dauerhafte Warteschlange
   }
-  const srv = createServerPlan({ pb, planId });
+  const srv = createServerPlan({ pb, planId, speicher: lsSpeicher });
   const r = await srv.laden();
   ladeGrund = r.ok ? null : r;
   if (!r.ok) { if (!still || r.abgemeldet) await ladeFehler(r); return false; }
+  // Gespeicherte Offline-Änderungen des Chefs (Neu laden/neu angemeldet): auf den Serverstand legen und zuerst senden.
+  // Hat inzwischen ein anderer die Sperre, gehen sie nie still verloren: Datei sichern oder bewusst verwerfen.
+  const gespeichert = srv.wiederherstellen();
+  if (gespeichert.length) {
+    const serverStand = r.state;
+    r.state = legeAuf(serverStand, gespeichert);
+    if (r.chef && r.chef !== meineId()) {
+      await mitTimeout(ladeChefName(r.chef), 2500);
+      await frageOfflineVerloren(srv, r.state, gespeichert.length, chefName(r.chef));   // kehrt nur nach «Verwerfen» zurück
+      r.state = serverStand;
+    }
+  }
 
   const wechsel = !!store;
   const andereId = wechsel && store.state.project.id !== r.state.project.id;
@@ -239,7 +259,38 @@ async function open(planId, { still = false } = {}) {
   kopieSchreiben();
   syncNurAnsicht();
   paintSpeicher();
+  if (srv.offen.length) reihe(() => abgleichen(srv));   // wiederhergestellte Änderungen zuerst senden, dann den Stand laden
   return true;
+}
+
+// Eingereihte Änderungen (Warteschlange) lokal auf einen Stand legen. Was schon darin steckt (Konflikt «existiert/geändert»),
+// bleibt aus: so wird nichts doppelt angewendet. `abNr`: nur Einträge mit größerer Nummer.
+function legeAuf(state, eintraege, abNr = 0) {
+  let z = state;
+  for (const e of eintraege) {
+    if (e.nr <= abNr) continue;
+    const x = anwenden(z, e.aend);
+    if (x.ok) z = x.state;
+  }
+  return z;
+}
+// Die Offline-Änderungen des Chefs sind nicht übernehmbar (ein anderer ist jetzt Chef). Sie bleiben gespeichert,
+// bis der Nutzer entschieden hat: als Datei sichern (beliebig oft) oder verwerfen.
+let offlineFrageLaeuft = false;
+async function frageOfflineVerloren(srv, lokal, n, name) {
+  offlineFrageLaeuft = true;
+  try {
+    for (;;) {
+      const wahl = await askDialog({
+        title: 'Offline-Änderungen nicht übernommen',
+        message: [`Deine Offline-Änderungen (${n}) konnten nicht übernommen werden, weil ${name} jetzt bearbeitet.`,
+          'Mit «Als Datei sichern» behältst du deinen Stand als Datei (später über Import wieder da). «Verwerfen» löscht die Änderungen auf diesem Gerät.'],
+        buttons: [{ label: 'Als Datei sichern', value: 'datei', primary: true }, { label: 'Verwerfen', value: 'weg', danger: true }],
+      });
+      if (wahl === 'weg') { srv.offenVerwerfen(); return 'weg'; }
+      dateiLaden(serialize(lokal), lokal.project.name);
+    }
+  } finally { offlineFrageLaeuft = false; }
 }
 
 // Meldung zu einem gescheiterten Laden. Abgemeldet → Anmeldeseite.
@@ -564,7 +615,7 @@ const storeOptionen = () => ({
   // Undo/Redo ohne Leitungsrecht: der Bedarfsstatus kommt nicht zurück (Server würde ablehnen), siehe store.js
   undoOhneStatus: () => !!rolle && !darfBedarfStatus(rolle),
   gesperrt: () => (chefBeendenLaeuft ? 'Chef-Modus wird beendet …' : !server ? (kopieModus ? 'Nur lokale Kopie – keine Verbindung zum Server.' : 'Kein Plan geöffnet.')
-    : offline ? 'Offline – nur Ansicht'
+    : offline && !chefIch() ? 'Offline – nur Ansicht'   // der Chef arbeitet offline weiter (Warteschlange, Chef-Modus)
       : rolle?.rolle === 'betrachter' ? 'Nur ansehen: du bist Betrachter.' : null),
 });
 
@@ -573,7 +624,7 @@ function speicherStand() {
   const n = (server ? server.offen.length : 0) + geparkt.length;
   if (konfliktOffen) return { s: 'wartet', t: `⚠ offen (${n + wartend})`, titel: 'Konflikt: Rückfrage offen' };
   if (wartend > 0) return { s: 'wartet', t: '⟳ sendet…', titel: 'Änderungen werden gesendet' };
-  if (n > 0 || offline) return { s: 'wartet', t: n ? `⚠ offen (${n})` : '⚠ offline', titel: offline ? 'Keine Verbindung – nur Ansicht' : 'Änderungen warten auf den Server' };
+  if (n > 0 || offline) return { s: 'wartet', t: n ? `⚠ offen (${n})` : '⚠ offline', titel: offline ? (chefIch() ? 'Keine Verbindung – Chef-Modus: deine Änderungen werden beim nächsten Netz gesendet' : 'Keine Verbindung – nur Ansicht') : 'Änderungen warten auf den Server' };
   return { s: 'ok', t: '✓ gesendet', titel: 'Alles beim Server angekommen' };
 }
 function paintSpeicher() {
@@ -585,6 +636,7 @@ function paintSpeicher() {
   n.textContent = st.t;
   n.title = st.titel + (geparkt.length ? ' – anklicken, um den Konflikt zu klären' : '');
   n.setAttribute('aria-label', st.t.replace(/^\S+\s/, ''));
+  syncChefAnzeige();   // die Chef-Marke zählt die wartenden Änderungen mit
 }
 function setOffline(v) {
   if (offline === v) return;
@@ -628,7 +680,7 @@ function setNurAnsicht(grund) {
   }
   felderSperren(!!grund);
 }
-const nurAnsichtGrund = () => kopieModus || (offline ? 'offline' : chefSperre() ? 'chef' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
+const nurAnsichtGrund = () => kopieModus || (offline && !chefIch() ? 'offline' : chefSperre() ? 'chef' : rolle?.rolle === 'betrachter' ? 'betrachter' : null);
 const syncNurAnsicht = () => { setNurAnsicht(nurAnsichtGrund()); syncChefAnzeige(); };
 
 // ── Chef-Modus (#15) ─────────────────────────────────────────────────────────
@@ -644,6 +696,8 @@ function chefName(id) {
   if (id === meineId()) return nameVon(pb.auth?.record) || 'du';
   return chefNamen.get(id) || 'jemand anderes';
 }
+/** Ich bin Chef dieses (geöffneten) Plans: dann darf ich auch offline weiterarbeiten. */
+const chefIch = () => !!server && !!chefId && chefId === meineId();
 /** null (keine Sperre) | {name}: ein anderer ist Chef. */
 const chefSperre = () => (server && chefId && chefId !== meineId() ? { name: chefName(chefId) } : null);
 // Name des Chefs holen (einmal je Chef, bei Misserfolg bleibt nichts im Cache: der nächste setzeChef/ladeStand versucht es neu).
@@ -661,6 +715,8 @@ function ladeChefName(id) {
 }
 function setzeChef(id) {
   chefId = id || '';
+  // Als Chef bleibt die Warteschlange dauerhaft gespeichert; sonst nur, solange noch etwas darin wartet (oder eine Rückfrage läuft).
+  if (server && !offlineFrageLaeuft) { if (chefIch()) server.dauerhaftSetzen(true); else if (!server.offen.length) server.dauerhaftSetzen(false); }
   ladeChefName(chefId);
   syncNurAnsicht();
 }
@@ -681,6 +737,10 @@ function syncChefAnzeige() {
       : ich ? 'Chef-Modus beenden'
         : 'Chef-Modus: nur du kannst den Plan ändern, alle anderen sehen ihn nur';
   marke.hidden = !(server && ich);
+  if (server && ich) {
+    const n = server.offen.length + geparkt.length;
+    marke.textContent = offline ? `👑 Chef-Modus · offline – wird beim nächsten Netz gesendet${n ? ` (${n})` : ''}` : '👑 Chef-Modus';
+  }
 }
 async function chefUmschalten() {
   const srv = server;
@@ -749,6 +809,7 @@ function zeigeKopie(grund) {
     const plan = id ? repo.load(id) : null;
     if (!plan) return false;
     schliesseServer();
+    if (grund === 'offline' && chefOfflineStart(id, plan)) return true;
     kopieModus = grund;
     store = createStore(plan, storeOptionen());
     mount();
@@ -762,6 +823,28 @@ function zeigeKopie(grund) {
   clearTimeout(kopieWiederTimer);
   // Ohne Netz, aber angemeldet: regelmäßig prüfen, ob der Server wieder da ist.
   if (grund === 'offline') kopieWiederTimer = setTimeout(kopieWieder, WIEDER_MS * 3);
+  return true;
+}
+// Start ohne Netz als Chef (Neu laden im Flugzeug): die Kopie öffnet bearbeitbar, die gespeicherte Warteschlange hängt
+// wieder dran und geht beim nächsten Netz zuerst raus (versucheWieder). true = geöffnet.
+function chefOfflineStart(id, plan) {
+  let ck = null;
+  try { ck = JSON.parse(lsLies(CHEFKOPIE + id)); } catch (e) { ck = null; }
+  if (!ck || !ck.u || ck.u !== meineId() || !ck.rolle || !pb.istAngemeldet) return false;
+  const srv = createServerPlan({ pb, planId: id, speicher: lsSpeicher });
+  const q = srv.wiederherstellen();      // andere Nutzer: verworfen; leer ist ok (alles war gesendet)
+  server = srv; rolle = ck.rolle; chefId = ck.u; offline = true; kopieModus = null;
+  clearTimeout(kopieWiederTimer);
+  // Die Kopie enthält die Einträge bis `bis` schon; nur was danach kam (Kopie später geschrieben als die Schlange) kommt dazu.
+  store = createStore(legeAuf(plan, q, ck.bis || 0), storeOptionen());
+  mount();
+  stopAbo = srv.abonnieren(beiFremd, beiChef);
+  srv.dauerhaftSetzen(true);
+  tabPlanSetze(id);
+  refreshChrome();
+  syncNurAnsicht();
+  paintSpeicher();
+  planeWieder();
   return true;
 }
 async function kopieWieder() {
@@ -835,9 +918,17 @@ async function ergebnis(srv, r, eigene) {
     if (r.offline) { setOffline(true); return; }       // bleibt in srv.offen, geht später raus
     if (r.limit) { planeLimitWieder(srv); return; }    // 429 hält an: bleibt in srv.offen («offen (n)»), nächster Versuch nach 15 s
     if (r.chefGesperrt) {   // Chef-Modus: Änderung hinfällig (kein Konflikt, nicht offline). Sie und alles, was darauf aufbaut, wird zurückgenommen.
+      const warChef = chefIch() || srv.dauerhaftAn;   // ich WAR Chef (Offline-Änderungen; ein Realtime-Wechsel kann schneller sein als das 423): nie still verwerfen
+      if (warChef) offlineFrageLaeuft = true;
       setzeChef(r.chefGesperrt.chef);
       // Geparkte Konflikte beziehen sich auf den zurückgenommenen Stand: mit zurücknehmen und schließen.
       const alle = [...geparkt.map((q) => q.aend), r.aend, ...srv.offen].filter(Boolean);
+      if (warChef) {
+        await mitTimeout(ladeChefName(r.chefGesperrt.chef), 2500);
+        const nein = await frageOfflineVerloren(srv, store.state, alle.length, chefName(r.chefGesperrt.chef));   // Datei sichern oder verwerfen
+        offlineFrageLaeuft = false;
+        if (nein !== 'weg' || srv !== server) return;
+      }
       geparkt.length = 0;
       srv.offenVerwerfen();
       for (const a of alle.reverse()) zuruecknehmen(a);   // zuruecknehmen lädt den Serverstand nach
@@ -1112,6 +1203,9 @@ function kopieSchreiben() {
   clearTimeout(kopieTimer); kopieTimer = null;
   if (!store || !server || kopieAus) return;
   const r = repo.save(store.state, { server: true });
+  // Chef: wer ich bin und bis zu welchem Eintrag der Warteschlange die Kopie sie enthält (Start ohne Netz öffnet sie bearbeitbar)
+  if (chefIch()) lsSchreibe(CHEFKOPIE + store.state.project.id, JSON.stringify({ u: meineId(), rolle, bis: server.letzteNr }));
+  else lsEntf(CHEFKOPIE + store.state.project.id);
   if (!r.ok && !kopieGemeldet) { kopieGemeldet = true; toast('Die lokale Kopie (für den Druck) ließ sich nicht speichern: ' + r.error, 'bad', 8000); }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && kopieTimer) kopieSchreiben(); });
@@ -1120,6 +1214,7 @@ window.addEventListener('pagehide', () => { if (kopieTimer) kopieSchreiben(); })
 // Ungesendetes nicht stillschweigend verlieren.
 window.addEventListener('beforeunload', (e) => {
   if (!server || !(wartend || server.offen.length || geparkt.length)) return;
+  if (server.gesichert && !wartend && !geparkt.length) return;   // Chef-Modus: die Warteschlange steht im Speicher, Neu laden verliert nichts
   e.preventDefault();
   e.returnValue = '';
 });
@@ -2206,7 +2301,9 @@ async function abmelden() {
       buttons: [{ label: 'Abbrechen', value: null, primary: true }, { label: 'Trotzdem abmelden', value: 'ja', danger: true }],
     });
     if (wahl !== 'ja') return;
+    server.offenVerwerfen();   // auch die dauerhafte Warteschlange (Chef-Modus): «gehen verloren» stimmt
   }
+  if (store) lsEntf(CHEFKOPIE + store.state.project.id);
   tabPlanLoesche();
   pb.abmelden();     // meldet «abgemeldet» → zuLogin (nicht zusätzlich weiterleiten)
 }

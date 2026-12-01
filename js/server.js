@@ -82,11 +82,41 @@ export async function listePlaene(pb) {
   }));
 }
 
-export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standardWarte, uhr = Date.now }) {
+/** Die Warteschlange eines Plans im Speicher (getItem/setItem/removeItem wie Web-Storage), Schlüssel `bzp_q_<planId>`.
+ *  Wirft nie (Privatmodus, voll): Fehler bedeuten nur «nicht dauerhaft». Ohne `speicher` ein No-op. */
+const QUEUE_PREFIX = 'bzp_q_';
+function queueSpeicher(speicher, planId) {
+  const key = QUEUE_PREFIX + planId;
+  return {
+    key,
+    lies() {
+      try {
+        const o = JSON.parse(speicher.getItem(key));
+        if (!o || o.v !== 1 || !Array.isArray(o.q)) return null;
+        return o;
+      } catch (e) { return null; }
+    },
+    schreibe(o) { try { speicher.setItem(key, JSON.stringify({ v: 1, ...o })); return true; } catch (e) { return false; } },
+    loesche() { try { speicher.removeItem(key); } catch (e) { /* nichts */ } },
+  };
+}
+
+export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standardWarte, uhr = Date.now, speicher = null }) {
   let id = planId;
   let stand = new Map(COLLS.map((c) => [c, new Map()])); // coll → eid → {id, rev, gehoert}: rev = Fassung, die die App zeigt (Basis eigener Änderungen), gehoert = höchste per Realtime/Laden gehörte rev
   const erwartet = new Map(); // Echos der eigenen Schreibzugriffe: "coll|eid|rev|action" → Zeit
-  let queue = []; // Einträge {aend, basis}: basis = rev je Datensatz zum Zeitpunkt der Änderung (null = ungültig)
+  let queue = []; // Einträge {nr, aend, basis}: basis = rev je Datensatz zum Zeitpunkt der Änderung (null = ungültig), nr = laufende Nummer
+  // Dauerhafte Warteschlange (Chef-Modus: offline weiterarbeiten, Neu laden verliert nichts). Nur solange `dauerhaft`
+  // (setzt die App, wenn ich Chef bin); gespeichert wird der Stand NACH jeder Änderung der Schlange, gelöscht wenn sie leer ist.
+  let dauerhaft = false;
+  let nummer = 0;   // letzte vergebene Eintragsnummer
+  const qs = speicher ? queueSpeicher(speicher, planId) : null;
+  let gesichert = false;   // der letzte Schreibversuch ist gelungen (Privatmodus/voll: nein)
+  const sichern = () => {
+    if (!qs || !dauerhaft) return;
+    if (!queue.length) { qs.loesche(); gesichert = true; return; }
+    gesichert = qs.schreibe({ u: pb.auth?.record?.id || '', n: nummer, q: queue.map((e) => ({ nr: e.nr, aend: e.aend, basis: [...e.basis] })) });
+  };
   const vorhergesagt = new Map(); // coll|eid → rev, die der Datensatz nach den eingereihten Einträgen hat
   let kette = Promise.resolve();
   let handler = null;
@@ -132,13 +162,16 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         if (rev !== undefined) basis.set(sk, rev);
       }
     }
+    merkeVorhergesagt(aend, basis);
+    return basis;
+  }
+  function merkeVorhergesagt(aend, basis) {
     for (const c of COLLS) {
       const x = aend[c]; if (!x) continue;
       for (const o of x.anlegen) vorhergesagt.set(schluessel(c, o.id), 1);
       for (const e of x.aendern) { const sk = schluessel(c, e.vorher.id); if (basis.has(sk)) vorhergesagt.set(sk, basis.get(sk) + 1); }
       for (const o of x.loeschen) vorhergesagt.delete(schluessel(c, o.id));
     }
-    return basis;
   }
   // Ein Eintrag ist gescheitert: spätere Einträge, die dieselben Datensätze berühren, bauen auf einem Stand
   // auf, den es so nicht gibt (Konflikt) → ihre Basis ungültig, sie werden zum Konflikt statt zu überschreiben.
@@ -148,6 +181,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       const mein = new Set(beruehrt(e.aend));
       for (const k of ks) if (mein.has(k)) e.basis.set(k, null);
     }
+    sichern();
   };
   // Der Server-Stand wird bekannt UND übernommen (Nachschlagen für einen Konflikt, eigene Antwort).
   const setze = (coll, rec) => stand.get(coll).set(eidVon(coll, rec), { id: rec.id, rev: rec.rev, gehoert: rec.rev });
@@ -277,7 +311,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     const meine = abbruch;
     while (queue.length) {
       const r = await schicke(queue[0]);
-      if (r.ok) { queue.shift(); limits = 0; continue; }
+      if (r.ok) { queue.shift(); sichern(); limits = 0; continue; }
       if (r.offline || r.abgemeldet) return r;
       if (r.limit) { // vorübergehend: Eintrag bleibt in `offen`, Wiederversuch mit Backoff, kein Zurücknehmen
         if (++limits >= LIMIT_VERSUCHE) return { ok: false, limit: true, offen: queue.length };
@@ -286,7 +320,8 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         continue;
       }
       const kopf = queue.shift();
-      entwerten(kopf.aend);
+      // Chef-Sperre (423): der Eintrag bleibt dauerhaft stehen, bis die App entschieden hat (Datei sichern / verwerfen)
+      if (r.chefGesperrt) { const rest = dauerhaft; dauerhaft = false; entwerten(kopf.aend); dauerhaft = rest; } else entwerten(kopf.aend);
       if (!queue.length) vorhergesagt.clear();
       return { ...r, aend: kopf.aend, offen: queue.length };
     }
@@ -360,7 +395,8 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
       if (zaehle(aend) > MAX_BATCH) return Promise.resolve({ ok: false, zuGross: true });
       // Die Basis (rev je Datensatz) gilt ab JETZT, nicht erst wenn die Reihe dran ist: bis dahin kann ein Batch
       // unterwegs sein, ein Backoff laufen oder ein Laden den Stand ersetzen. Darum auch das Einreihen sofort.
-      queue.push({ aend, basis: basisFuer(aend) });
+      queue.push({ nr: ++nummer, aend, basis: basisFuer(aend) });
+      sichern();
       return seriell(leeren);
     },
     /** Die App hat den Inhalt (coll, eid) in der rev übernommen (angezeigt): ab jetzt ist das die Basis eigener Änderungen. */
@@ -371,7 +407,34 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
     /** Nach dem Wiederverbinden die Warteschlange senden (Ergebnis wie senden). */
     wiederVerbunden() { return seriell(leeren); },
     /** Warteschlange verwerfen (z. B. nach neuem Laden, wenn der lokale Stand ersetzt wurde). */
-    offenVerwerfen() { queue = []; vorhergesagt.clear(); },
+    offenVerwerfen() { queue = []; vorhergesagt.clear(); qs?.loesche(); },
+    /** Dauerhafte Warteschlange an/aus (an, solange ich Chef bin). An schreibt den jetzigen Stand, aus löscht ihn. */
+    dauerhaftSetzen(an) {
+      dauerhaft = !!an && !!qs;
+      if (dauerhaft) sichern(); else qs?.loesche();
+    },
+    /** Nummer des zuletzt eingereihten Eintrags (die lokale Kopie merkt sich, bis wohin sie ihn enthält). */
+    get letzteNr() { return nummer; },
+    /** Die Warteschlange steht sicher im Speicher (dann braucht Neu laden/Schließen keine Rückfrage). */
+    get gesichert() { return dauerhaft && gesichert; },
+    /** Die Warteschlange wird dauerhaft geführt (ich bin Chef bzw. war es mit offenen Änderungen). */
+    get dauerhaftAn() { return dauerhaft; },
+    /** Gespeicherte Warteschlange zurückholen (vor dem Laden): sie gehört zum angemeldeten Nutzer, sonst wird sie gelöscht.
+     *  Schaltet `dauerhaft` an. → Einträge [{nr, aend}] (bereits eingereiht, werden zuerst gesendet). */
+    wiederherstellen() {
+      const o = qs?.lies();
+      if (!o) return [];
+      if ((o.u || '') !== (pb.auth?.record?.id || '')) { qs.loesche(); return []; }
+      dauerhaft = true;
+      nummer = Math.max(nummer, o.n || 0, ...o.q.map((e) => e.nr || 0));
+      for (const e of o.q) {
+        const basis = new Map(e.basis || []);
+        queue.push({ nr: e.nr, aend: e.aend, basis });
+        merkeVorhergesagt(e.aend, basis);
+      }
+      sichern();
+      return queue.map((e) => ({ nr: e.nr, aend: e.aend }));
+    },
     get offen() { return queue.map((e) => e.aend); },
     /** beiFremd({coll, eid, objekt|null}) für Änderungen anderer; eigene Echos werden verschluckt. Gibt stop() zurück. */
     abonnieren(beiFremd, beiChefWechsel) {
@@ -428,7 +491,7 @@ export function createServerPlan({ pb, planId, jetzt = Date.now, warte = standar
         const p = stand.get('plaene').get(id);
         if (!p) return { ok: false, nichtGefunden: true };
         const r = await batchDrosselt([{ method: 'DELETE', url: `/api/collections/plaene/records/${p.id}?rev=${p.rev}` }]);
-        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); return { ok: true }; }
+        if (r.ok) { stand = new Map(COLLS.map((c) => [c, new Map()])); queue = []; vorhergesagt.clear(); qs?.loesche(); return { ok: true }; }
         if (istNetz(r)) return { ok: false, offline: true };
         if (istAuth(r)) return { ok: false, abgemeldet: true };
         if (istLimit(r)) return { ok: false, limit: true };

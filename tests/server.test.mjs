@@ -798,6 +798,102 @@ test('423 beim Senden: {chefGesperrt:{chef}}, KEIN Konflikt, Eintrag verlässt d
   assert.ok(r.aend);
   assert.equal(sp.offen.length, 0);
 });
+
+// ── Dauerhafte Warteschlange (Chef-Modus, Neu laden) ────────────────────────
+const fakeSpeicher = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) }; };
+const aendere = (state, titel, i = 0) => { const a = kl(state); a.tasks[i].title = titel; return a; };
+test('dauerhafte Schlange: offline eingereihte Änderung überlebt «Neu laden» (neue Instanz, gleicher Speicher), wird gesendet, Eintrag danach weg', async () => {
+  const { pb, sp: _x, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden();
+  sp.dauerhaftSetzen(true);
+  pb.netz = true;
+  const a1 = aendere(state, 'Offline 1'), a2 = aendere(a1, 'Offline 2', 1);
+  assert.equal((await sp.senden(aenderungen(state, a1))).offline, true);
+  assert.equal((await sp.senden(aenderungen(a1, a2))).offline, true);
+  assert.equal(sp.offen.length, 2);
+  assert.ok(speicher.m.has('bzp_q_' + planId));
+  // Neu laden: neue Instanz, gleicher Speicher
+  const sp2 = createServerPlan({ pb, planId, speicher });
+  const e = sp2.wiederherstellen();
+  assert.deepEqual(e.map((x) => x.nr), [1, 2]);
+  assert.equal(sp2.offen.length, 2);
+  assert.deepEqual(sp2.offen[0], aenderungen(state, a1));
+  pb.netz = false;
+  await sp2.laden();
+  const r = await sp2.wiederVerbunden();
+  assert.equal(r.ok, true);
+  assert.equal(sp2.offen.length, 0);
+  assert.equal(speicher.m.has('bzp_q_' + planId), false);
+  const l = await createServerPlan({ pb, planId }).laden();
+  assert.equal(l.state.tasks[0].title, 'Offline 1');
+  assert.equal(l.state.tasks[1].title, 'Offline 2');
+});
+test('dauerhafte Schlange: nur mit dauerhaftSetzen(true); aus löscht; offenVerwerfen löscht; fremder Nutzer wird verworfen', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden();
+  pb.netz = true;
+  await sp.senden(aenderungen(state, aendere(state, 'X')));
+  assert.equal(speicher.m.size, 0, 'ohne Chef keine Speicherung');
+  sp.dauerhaftSetzen(true);
+  assert.equal(speicher.m.size, 1);
+  sp.dauerhaftSetzen(false);
+  assert.equal(speicher.m.size, 0);
+  sp.dauerhaftSetzen(true);
+  const anderer = fakePb({ user: { id: 'u2' } }); anderer.recs = pb.recs;
+  const sp3 = createServerPlan({ pb: anderer, planId, speicher });
+  assert.deepEqual(sp3.wiederherstellen(), []);
+  assert.equal(speicher.m.size, 0, 'Warteschlange eines anderen Nutzers wird gelöscht');
+  sp.dauerhaftSetzen(true);
+  sp.offenVerwerfen();
+  assert.equal(speicher.m.size, 0);
+});
+test('dauerhafte Schlange: Speicher wirft (Privatmodus) oder fehlt → kein Absturz, Senden geht', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const kaputt = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  const sp = createServerPlan({ pb, planId, speicher: kaputt });
+  await sp.laden();
+  sp.dauerhaftSetzen(true);
+  assert.equal((await sp.senden(aenderungen(state, aendere(state, 'Y')))).ok, true);
+  assert.deepEqual(sp.wiederherstellen(), []);
+  const ohne = createServerPlan({ pb, planId });
+  ohne.dauerhaftSetzen(true);
+  assert.deepEqual(ohne.wiederherstellen(), []);
+});
+test('dauerhafte Schlange: 423 lässt den Eintrag im Speicher (bis die App entscheidet), offenVerwerfen löscht', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden();
+  sp.dauerhaftSetzen(true);
+  pb.batch = async () => ({ ok: false, status: 423, code: 'chef', chef: 'u9', message: 'Plan gesperrt (Chef-Modus)', index: 0 });
+  const r = await sp.senden(aenderungen(state, aendere(state, 'Z')));
+  assert.deepEqual(r.chefGesperrt, { chef: 'u9' });
+  assert.equal(JSON.parse(speicher.m.get('bzp_q_' + planId)).q.length, 1);
+  sp.offenVerwerfen();
+  assert.equal(speicher.m.size, 0);
+});
+test('dauerhafte Schlange: Basis-rev überlebt (Konflikt statt stilles Überschreiben nach Neu laden)', async () => {
+  const { pb, planId, state } = await holen(KT);
+  const speicher = fakeSpeicher();
+  const sp = createServerPlan({ pb, planId, speicher });
+  await sp.laden();
+  sp.dauerhaftSetzen(true);
+  pb.netz = true;
+  await sp.senden(aenderungen(state, aendere(state, 'Mein')));
+  // jemand anderes ändert denselben Vorgang am Server (rev steigt)
+  pb.netz = false;
+  const fremd = await createServerPlan({ pb, planId }); await fremd.laden();
+  assert.equal((await fremd.senden(aenderungen(state, aendere(state, 'Fremd')))).ok, true);
+  const sp2 = createServerPlan({ pb, planId, speicher });
+  sp2.wiederherstellen();
+  await sp2.laden();
+  const r = await sp2.wiederVerbunden();
+  assert.ok(r.konflikt, 'veraltete Basis → Konflikt');
+});
 for (const [name, fn] of tests) {
   try { await fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n      ' + (e.stack || e.message).split('\n').slice(0, 4).join('\n      ')); }
 }
