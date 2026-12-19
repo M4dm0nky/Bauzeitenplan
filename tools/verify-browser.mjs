@@ -82,6 +82,7 @@ const PAGES = [
   // ?plan=leer: Testschalter, öffnet das gesetzte Projekt ohne Dialog (ohne Projekt: Dialog).
   { name: 'APP (index.html)', url: BASE + '/index.html?plan=leer', app: true },
   ...THEMES.map((t) => ({ name: 'APP Theme ' + t, url: BASE + '/index.html?plan=leer', app: true, theme: t, key: t })),
+  { name: 'APP Optik unslop', url: BASE + '/index.html?plan=leer&optik=unslop', app: true, key: 'unslop' },
 ];
 // Stellt das Stylesheet um und wartet, bis das neue geladen ist.
 const themeAn = (page, t) => page.evaluate((t) => new Promise((res, rej) => {
@@ -350,6 +351,14 @@ for (const pg of PAGES) {
     missing.length === 0 ? true : missing.slice(0, 3).join(' · '));
 
   if (pg.app) {
+    // Versuchs-Optik: nur mit ?optik=unslop geladen, sonst darf es sie nicht geben.
+    await check(pg.key === 'unslop' ? 'Optik unslop: #optik-css existiert und ist geladen' : 'Standardseite ohne #optik-css', async () => {
+      const r = await page.evaluate(() => { const l = document.getElementById('optik-css'); return l ? (l.sheet ? 'geladen' : 'nicht geladen') : 'fehlt'; });
+      if (pg.key === 'unslop') return r === 'geladen' ? true : '#optik-css ' + r;
+      return r === 'fehlt' ? true : '#optik-css ist da (' + r + ')';
+    });
+  }
+  if (pg.app) {
     await check('Service Worker ist registriert und aktiv', async () => {
       // Ohne ihn holt der Browser die Untermodule (gantt.js & Co.) aus dem
       // Cache und Änderungen kommen nach einem Deploy nicht an.
@@ -547,6 +556,13 @@ for (const pg of PAGES) {
     const bad = await kontrastFehler(page, v + '/hell');
     return bad.length ? bad.slice(0, 8).join(' | ') : true;
   });
+
+  // Seitenpanel offen (Vorgang wählen) – nur für den Vergleich der Optik, Standard und unslop
+  if (pg.app && (!pg.theme)) {
+    await page.locator('.bz-bar').first().click();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: join(shots, `${v}-panel.png`) });
+  }
 
   // Dunkelmodus
   const dark = await seite({ viewport: { width: 1600, height: 950 }, colorScheme: 'dark' });

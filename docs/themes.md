@@ -201,3 +201,23 @@ UND dunkel» in `tests/run.mjs` schlägt sonst an.
 
 Ein Theme definiert diese Werte **nicht** neu — sie gehören zur Palette, nicht zur
 Gestaltung.
+
+## Versuchs-Variante «unslop» (nur Branch `versuch/unslop-optik`)
+
+Ein Vergleichsversuch, keine sechste Gestaltungsebene: `styles/varianten/unslop.css`
+liegt als Zusatz-Datei **über** callboard und überschreibt nur die Planansicht
+(Kopfzeile, Schiene, Legende, Gantt-Rahmen, Fuß, Seitenpanel, Menü) nach den Regeln
+von [heydamir/unslop](https://github.com/heydamir/unslop) (CC BY 4.0): neutrale
+Graphit-Flächen, Satzschreibung ohne Sperrung, Schrift ab 12 px, 4-px-Raster,
+kleine Radien. Gewerk-Farben, Statusfarben, Zeilenmaße, Texte und Symbole bleiben.
+
+- **Einschalten:** `?optik=unslop`, nur auf `localhost`/`127.0.0.1` (Skript im
+  `<head>` von `index.html`). Ohne Schalter wird die Datei nicht geladen.
+- **Geprüft:** `tools/verify-browser.mjs` fährt die Seite «APP Optik unslop» mit
+  (Bilder `tools/shots/unslop-*.png`, Kontrast 3:1 hell und dunkel) und sperrt, dass
+  die Standardseite ein `#optik-css` bekommt.
+- **Bewusst außerhalb von `styles/themes/`:** dort verlangt `tests/run.mjs` alle
+  Bausteine und Scopes eines vollen Themes.
+- **Entfernen:** Branch löschen. Nach einem Merge: die CSS-Datei, das Skript in
+  `index.html`, den `HUELLE`-Eintrag in `sw.js`, den Seiteneintrag samt Prüfungen
+  in `tools/verify-browser.mjs` und diesen Abschnitt.

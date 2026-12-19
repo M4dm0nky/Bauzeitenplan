@@ -42,6 +42,15 @@
      über data-theme (Knopf im Kopf). Siehe docs/themes.md. -->
 <link rel="stylesheet" href="styles/base.css?v=1.2.0">
 <link rel="stylesheet" href="styles/themes/callboard.css?v=1.2.0" id="theme-css" data-theme-name="callboard">
+<script>
+  // Versuchs-Optik, nur lokal; Entfernen siehe Kopf von styles/varianten/unslop.css
+  try {
+    if (new URLSearchParams(location.search).get('optik') === 'unslop' && (location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'optik-css'; l.href = 'styles/varianten/unslop.css';
+      document.head.appendChild(l);
+    }
+  } catch (e) {}
+</script>
 </head>
 <body>
 

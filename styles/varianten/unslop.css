@@ -1,0 +1,117 @@
+/* VERSUCH unslop-Optik (Regeln nach heydamir/unslop, CC BY 4.0, Damir Sokolovsky @heydamir).
+   Nur mit ?optik=unslop auf localhost. Entfernen: diese Datei, das Skript in index.html,
+   den HUELLE-Eintrag in sw.js, den Seiteneintrag samt zwei Prüfungen in
+   tools/verify-browser.mjs, den Abschnitt in docs/themes.md.
+
+   Überschreibt nur die Planansicht (Kopf, Schiene, Legende, Gantt-Rahmen, Fuß, Panel,
+   Menü). Tabelle, Einrichten, Dialoge, Mitglieder, Druck und Login bleiben unberührt.
+   Gewerk-Farben (--gw-*, --gw-t-*) und Statusfarben (--crit, --now, --live-run,
+   --nur-*, --ph-*, --ein-*) werden NICHT angefasst. Wird hinter dem Theme geladen. */
+
+/* ── 1 Farbe: neutrale Graphit-Rampe ───────────────────────────────────────── */
+:root {
+  --bg: #f4f4f5; --panel: #ffffff; --panel2: #fafafa;
+  --ink: #171717; --ink-2: #525252; --muted: #737373;
+  --rule: color-mix(in srgb, #171717 8%, transparent);
+  --rule-2: color-mix(in srgb, #171717 14%, transparent);
+  --accent: #171717; --accent-b: #171717; --on-accent: #ffffff; --sel: #171717;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    --bg: #0f0f10; --panel: #141415; --panel2: #19191b;
+    --ink: #ededed; --ink-2: #a1a1a6; --muted: #85858b;
+    --rule: color-mix(in srgb, #ededed 8%, transparent);
+    --rule-2: color-mix(in srgb, #ededed 14%, transparent);
+    --accent: #ededed; --accent-b: #ededed; --on-accent: #141415; --sel: #ededed;
+    --ph-t: #141415;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f0f10; --panel: #141415; --panel2: #19191b;
+  --ink: #ededed; --ink-2: #a1a1a6; --muted: #85858b;
+  --rule: color-mix(in srgb, #ededed 8%, transparent);
+  --rule-2: color-mix(in srgb, #ededed 14%, transparent);
+  --accent: #ededed; --accent-b: #ededed; --on-accent: #141415; --sel: #ededed;
+  --ph-t: #141415;
+}
+:root[data-theme="light"] {
+  --bg: #f4f4f5; --panel: #ffffff; --panel2: #fafafa;
+  --ink: #171717; --ink-2: #525252; --muted: #737373;
+  --rule: color-mix(in srgb, #171717 8%, transparent);
+  --rule-2: color-mix(in srgb, #171717 14%, transparent);
+  --accent: #171717; --accent-b: #171717; --on-accent: #ffffff; --sel: #171717;
+}
+
+/* Trennfläche zwischen Zellen: deckende Haarlinie statt halbtransparent (gap:1px). */
+.kpis, .seg { background: color-mix(in srgb, var(--ink) 14%, var(--panel)); border-color: color-mix(in srgb, var(--ink) 14%, var(--panel)); }
+
+/* Tiefe über Fläche + Haarlinie, kaum Schatten */
+.bz-tip, .mn { box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) .bz-tip, :root:where(:not([data-theme="light"])) .mn { box-shadow: none; } }
+:root[data-theme="dark"] .bz-tip, :root[data-theme="dark"] .mn { box-shadow: none; }
+:root[data-theme="light"] .bz-tip, :root[data-theme="light"] .mn { box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+.bz-tip { border-left: 1px solid var(--rule-2); }
+
+/* ── 2 Schrift: Satzschreibung, Grotesk für Bedienung, Mindestgröße 12 px ───── */
+.hd-eyebrow, .hd-kicker, .kpi-k, .seg button, .btn, .rail-wort, .rail-w, .vz-txt,
+.bz-t-major, .bz-t-s, .bz-lab-group, .bz-lab-projekt, .bz-ph-t, .bz-corner-cap,
+.bz-tip-g, .bz-tip-dl dt, .bz-ms-projekt .bz-ms-t, .bz-now-flag,
+.ins-kind, .ins-l, .ins-h4, .ins-dep-grp { text-transform: none; letter-spacing: 0; }
+
+.seg button, .btn, .rail-w, .hd-right, .legend, .kpi-k, .hd-kicker, .hd-eyebrow,
+.ins-l, .ins-kind, .ins-h4, .rail-wort, .vz-txt, .live-bar { font-family: var(--sans); font-weight: 500; }
+.legend, .kpi-k, .hd-kicker, .hd-eyebrow, .ins-l, .ins-kind, .ins-h4, .rail-wort { font-weight: 400; }
+.ins-h4, .hd-eyebrow { font-weight: 500; }
+
+/* Kleinste Schrift effektiv 12 px (bei --fs 1.3) */
+.hd-eyebrow, .hd-kicker, .kpi-k, .seg button, .btn, .legend, .hd-right, .rail-wort, .rail-w, .vz-txt, .live-bar,
+.bz-t-major, .bz-t-minor, .bz-t-s, .bz-lab-meta, .bz-lab-zeit, .bz-lab-dauer, .bz-lab-projekt,
+.bz-ms-t, .bz-now-flag, .bz-ph-t, .bz-corner-cap, .bz-tip-g, .bz-tip-dl dt,
+.ft-keys, .ft-ver, .ins-kind, .ins-l, .ins-h4, .ins-hint, .ins-dep-d, .ins-dep-t, .ins-dep-l,
+.ins-dep-add, .ins-dep-search, .ins-dep-grp, .ins-dep-opt-c, .mn-h { font-size: calc(9.25px * var(--fs)); }
+.rail-w { font-size: calc(9.25px * var(--fs)); }
+
+/* Mono bleibt nur für Zahlen, Zeiten, Meta */
+.bz-t-major, .bz-t-minor, .bz-t-s, .bz-lab-meta, .bz-lab-zeit, .bz-lab-dauer, .sh-clock, kbd, .ft-ver, .ins-dep-d { font-family: var(--mono); }
+.ins-dep-add, .ins-dep-search, .ins-dep-t, .ins-dep-l, .ins-dep-opt-c, .mn-h, .bz-tip-g, .bz-tip-dl dt, .bz-corner-cap, .bz-ph-t, .bz-ms-t, .ft-keys { font-family: var(--sans); }
+.ft-keys kbd { font-family: var(--mono); }
+
+/* Gewichte */
+.bz-now-flag, .bz-ph-t, .btn-live[aria-pressed="true"], .vz-txt.is-late, .vz-txt.is-early { font-weight: 600; }
+.hd-title, .hd-name, .ins-title, .bz-tip-t, .kpi-v { font-weight: 500; }
+.ins-empty, .ins-dep-none { font-style: normal; }
+.kpi-v, .bz-lab-meta, .bz-t-minor, .bz-t-major { font-variant-numeric: tabular-nums; }
+
+/* ── 3 Abstände: 4-px-Raster (Gantt-Geometrie bleibt) ──────────────────────── */
+.hd-top { padding: 12px 20px 12px; }
+.hd-bar { padding: 0 20px 12px; gap: 8px; }
+.legend { padding: 0 20px 8px; gap: 4px 12px; }
+.kpi { padding: 8px 12px; }
+.seg button, .btn { padding: 4px 12px; }
+.seg-icon button { padding: 4px 8px; }
+.hd-mode { padding: 4px 8px; }
+.ft { padding: 8px 20px 8px; }
+.ft-keys { gap: 16px; }
+.bz-tip { padding: 8px 12px; }
+.ins { padding: 12px 16px 20px; gap: 12px; }
+.ins-head { padding-bottom: 8px; }
+.ins-f input, .ins-f select, .ins-f textarea { padding: 4px 8px; }
+.mn { padding: 4px; }
+.mn-i { padding: 4px 8px; }
+
+/* ── 4 Details ─────────────────────────────────────────────────────────────── */
+.btn, .ins-f input, .ins-f select, .ins-f textarea, .ins-dep-add, .ins-dep-search, .sync-state, .hd-offline,
+#suche { border-radius: 6px; }
+.seg, .kpis { border-radius: 6px; overflow: hidden; }
+.bz-tip, .mn { border-radius: 8px; }
+.mn-i { border-radius: 4px; }
+kbd { border-radius: 4px; }
+.bz-bar { border-radius: 3px; }
+
+.btn:focus-visible, .seg button:focus-visible, .rail-m:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ── 5 Bewegung: benannte Eigenschaften, ruhig ─────────────────────────────── */
+.btn, .seg button, .rail-m, .mn-i {
+  transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bz-tip, .bz-link { transition: opacity 150ms cubic-bezier(0.22, 1, 0.36, 1); }

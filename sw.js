@@ -78,6 +78,7 @@ const HUELLE = [
   'styles/themes/callboard.css',
   'styles/themes/console.css',
   'styles/themes/studio.css',
+  'styles/varianten/unslop.css',
   'assets/callboard-favicon.svg',
   'assets/callboard-mark.svg',
   'assets/fonts/geist-400.woff2',
