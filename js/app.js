@@ -26,7 +26,7 @@ import { liveStats, runningAt, nextUp, offeneVerspaetungen, verschoben, versatzT
 import { sichtGewerke, sichtTasks, typHinweis, programmTage, buehnenIds, abschnittOf, amTag } from './ebene.js';
 import { toMin, toDate, ohneTermin } from './schedule.js';
 import { isoWeek, planSpanne } from './timeaxis.js';
-import { $, el, escapeHtml } from './dom.js';
+import { $, el } from './dom.js';
 import { VERSION } from './version.js';
 import { createPhasenEditor } from './phasen-editor.js';
 import { phasenJetzt, phasenFarbKlasse, aufbauPhase } from './phasen.js';
@@ -1803,12 +1803,17 @@ function refreshChrome() {
   syncPhaseHeute();
 
   const st = gantt.stats();
-  $('kpis').innerHTML = [
+  // Nur el() + textContent: Namen und Zahlen kommen auch von anderen Mitgliedern.
+  $('kpis').replaceChildren(...[
     [ebene === 'show' ? 'Bühnen' : 'Gewerke', st.gewerke],
     [ebene === 'show' ? 'Zeiteinträge' : 'Vorgänge', st.total],
     ['läuft', st.run],
     ['Crew', st.crew],
-  ].map(([k, v]) => `<div class="kpi"><div class="kpi-v">${v}</div><div class="kpi-k">${k}</div></div>`).join('');
+  ].map(([k, v]) => {
+    const n = el('div', 'kpi');
+    n.append(el('div', 'kpi-v', v), el('div', 'kpi-k', k));
+    return n;
+  }));
 
   const conf = gantt.conflicts();   // der Gantt hat sie gerade gerechnet
   const rb = $('resolve');
@@ -1821,9 +1826,14 @@ function refreshChrome() {
   // Palette von 8 auf 9 Töne wuchs).
   // Nur die Bänder der sichtbaren Ebene: eine Legende mit zwanzig Gewerken über
   // einem Blatt mit zwei Bühnen erklärt nichts, sie verdeckt.
-  $('legend').innerHTML = sichtGewerke(S, ebene, ausBlend)
-    .map((g) => `<span class="legend-i"><span class="bz-dot" style="--gw:${gewerkVar(g.slot)}"${gewerkTexture(g.slot) ? ' data-tex="1"' : ''}></span>${escapeHtml(g.name)}</span>`)
-    .join('');
+  $('legend').replaceChildren(...sichtGewerke(S, ebene, ausBlend).map((g) => {
+    const dot = el('span', 'bz-dot');
+    dot.style.setProperty('--gw', gewerkVar(g.slot));
+    if (gewerkTexture(g.slot)) dot.dataset.tex = '1';
+    const n = el('span', 'legend-i');
+    n.append(dot, String(g.name));
+    return n;
+  }));
 
   if (syncZoomSeg) syncZoomSeg();
 

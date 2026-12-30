@@ -827,5 +827,21 @@ test('Import: notiz/bestaetigtAm ohne gültigen status werden entfernt, idempote
   assert.deepEqual(migrate(JSON.parse(JSON.stringify(m))).tasks[0].res, m.tasks[0].res);
 });
 
+console.log('\nres-Anzahl beim Import');
+test('migrate macht aus einer Text-Anzahl eine Zahl und wirft Nicht-Objekte weg', () => {
+  const p = plan();
+  delete p.tasks[0].crew;
+  p.tasks[0].res = [null, 'quatsch', 7, [], { rid: 'rigger', n: '<img src=x onerror="window.__xss=1">' }, { rid: 'stagehand', n: 3 }];
+  const res = migrate(p).tasks[0].res;
+  assert.deepEqual(res.map((z) => z.n), [1, 3]);
+});
+test('migrate: `crew` als Text ergibt eine Zahl', () => {
+  const p = plan();
+  p.tasks[0].crew = '<img src=x onerror="window.__xss=1">';
+  p.tasks[0].res = [null];
+  const res = migrate(p).tasks[0].res;
+  assert.deepEqual(res.map((z) => [z.rid, z.n]), [['crew', 1]]);
+});
+
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);

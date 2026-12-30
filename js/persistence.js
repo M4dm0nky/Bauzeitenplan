@@ -9,6 +9,7 @@
 import { VERSION } from './version.js';
 import { spanFehler, topoSort } from './schedule.js';
 import { RES_EINGEBAUT } from './res-katalog.js';
+import { resBereinigen } from './resources.js';
 import { artAusName, istPhasenArt, phasenFehler, phaseLabel } from './phasen.js';
 
 /**
@@ -164,19 +165,20 @@ export function migrate(plan) {
   // ERZEUGEND wie die Soundcheck-Migration — sie muss besonders sauber
   // einmalig sein: läuft NUR, solange `t.crew` noch da ist. Danach wird es
   // gelöscht, damit ein zweiter Durchlauf keine zweite Zuweisung anlegt.
+  for (const t of p.tasks) t.res = resBereinigen(t.res);
   if (p.tasks.some((t) => t.crew)) {
     if (!p.project.ressourcen.some((r) => r.id === 'crew')) {
       p.project.ressourcen.push({ id: 'crew', label: 'Crew', kind: 'personal' });
     }
     for (const t of p.tasks) {
       if (!t.crew) continue;
-      if (!Array.isArray(t.res)) t.res = [];
       if (!t.res.some((z) => z.rid === 'crew')) {
         t.res.push({ rid: 'crew', n: t.crew, von: null, bis: null });
       }
     }
   }
-  for (const t of p.tasks) delete t.crew;
+  // `crew` kann Text sein: die neue Zeile läuft durch dieselbe Bereinigung.
+  for (const t of p.tasks) { t.res = resBereinigen(t.res); delete t.crew; }
 
   // Eine eigene Bezeichnung, die so heißt wie eine eingebaute (gleiche Art,
   // Groß/Klein und Leerraum egal), geht in der eingebauten auf: Zuweisungen
@@ -193,7 +195,6 @@ export function migrate(plan) {
   if (umbenennen.size) {
     p.project.ressourcen = p.project.ressourcen.filter((r) => !umbenennen.has(r.id));
     for (const t of p.tasks) {
-      if (!Array.isArray(t.res)) continue;
       for (const z of t.res) if (umbenennen.has(z.rid)) z.rid = umbenennen.get(z.rid);
     }
   }
@@ -205,9 +206,8 @@ export function migrate(plan) {
     t.notes ??= '';
     // Personal & Maschinen: `res` ist der Bedarf, `bereitstellung` macht daraus
     // ein Angebot (der Pool, aus dem andere Vorgänge ihre Zuweisung nehmen).
-    if (!Array.isArray(t.res)) t.res = [];
     // Unbekannter Bedarfsstatus aus einem Import = angefragt (Feld fehlt).
-    for (const z of t.res) if (z) resStatusBereinigen(z);
+    for (const z of t.res) resStatusBereinigen(z);
     t.bereitstellung = !!t.bereitstellung;
     // Untervorgänge: parent = id des Elternvorgangs, sonst null. Altpläne ohne
     // das Feld sind reine top-level → voll abwärtskompatibel.

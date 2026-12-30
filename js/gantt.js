@@ -11,7 +11,7 @@ import { runningAt, offeneVerspaetungen, verschoben } from './live.js';
 import { sichtGewerke, programmFenster, amTag, imAbschnitt, programmTage, buehnenIds } from './ebene.js';
 import { gewerkVar, gewerkTexture, gewerkInkVar } from './palette.js';
 import { el, svgEl } from './dom.js';
-import { resLabel, resKind, zaehltAlsDeckung, resStatusInfo } from './resources.js';
+import { resLabel, resKind, zaehltAlsDeckung, resStatusInfo, resAnzahl } from './resources.js';
 import { aufbauPhase, showTage, phaseLabel, phasenFarbKlasse } from './phasen.js';
 
 // Summe der Personal-Zuweisungen eines Vorgangs — ersetzt die frühere blanke
@@ -19,7 +19,7 @@ import { aufbauPhase, showTage, phaseLabel, phasenFarbKlasse } from './phasen.js
 // vorher nur nach Personen.
 const personalSum = (t, state) =>
   (t.res || []).filter((z) => resKind(z.rid, state) !== 'maschine' && zaehltAlsDeckung(z))
-    .reduce((a, z) => a + z.n, 0);
+    .reduce((a, z) => a + resAnzahl(z.n), 0);
 import {
   ZOOM, clampZoom, zoomAnchored, nearestPreset, fitPx, tickScale, ticksFor,
   weekendBands, fmtTime, fmtDay, fmtDur, fmtFloat, engpassText, fmtPuffer, kettenEnde, verknuepft, rasterMin, gezogen, naechsteMitternacht, planSpanne,
