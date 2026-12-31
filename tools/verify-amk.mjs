@@ -47,7 +47,7 @@ await p.locator('#import-file').setInputFiles(join(FIXTURES, 'amk-singleshow.jso
 await p.waitForTimeout(1200);
 
 await check('Projekt heißt richtig', async () =>
-  (await p.locator('#proj-name').textContent()).includes('AnnenMayKantereit') ? true : 'Name falsch');
+  (await p.locator('#proj-name').textContent()).includes('WinterMoosKapelle') ? true : 'Name falsch');
 await check('8 Gewerke', async () => {
   const n = await p.locator('.legend-i').count();
   return n === 8 ? true : n + ' statt 8';
@@ -108,7 +108,7 @@ await check('Notiz enthält Ansprechpartner und Firma', async () => {
   await p.locator(`.bz-lab[data-task="${id}"]`).click();
   await p.waitForTimeout(400);
   const t = await p.locator('.ins-f', { hasText: 'Notiz' }).locator('textarea').inputValue();
-  return /Jens/.test(t) && /BigRig/.test(t) ? true : 'Notiz: ' + t;
+  return /Olaf/.test(t) && /TragRig/.test(t) ? true : 'Notiz: ' + t;
 });
 await check('Häkchen «Dauer geschätzt» ist gesetzt', async () => {
   const c = await p.locator('.ins-check', { hasText: 'Dauer geschätzt' }).locator('input').isChecked();

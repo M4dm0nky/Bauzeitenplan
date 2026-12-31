@@ -1,7 +1,10 @@
-// ── AnnenMayKantereit · Outdoor Singleshow ────────────────────────────────────
+// ── WinterMoosKapelle · Outdoor Singleshow ────────────────────────────────────
 // Baut aus den beiden PDFs (Stand 260710) eine importierbare JSON.
 //
 //   node tools/make-amk.mjs   →  tools/fixtures/amk-singleshow.json
+//
+// Personen, Firmen und Künstler sind ERFUNDEN (das Repo ist öffentlich); Zeiten, Aufbau und
+// Anzahlen sind die des Originals.
 //
 // QUELLENTREUE ist hier die oberste Regel. Was im PDF steht, steht hier.
 // Was NICHT im PDF steht, ist als solches gekennzeichnet:
@@ -34,17 +37,17 @@ const n = (...teile) => teile.filter(Boolean).join(' · ');
 //                 Bereich | Ansprechpartner | Firma
 const AUFBAU = [
   { k: 'r-motoren', gw_: 'Rigging', t: 'Motoren LoadIn & Setup', s: '07:15', e: '08:45', est: true,
-    no: n('am Dock', 'Bühne', 'Jens', 'BigRig'),
+    no: n('am Dock', 'Bühne', 'Olaf', 'TragRig'),
     warum: 'Ende geschätzt: muss vor «C1 Motoren hängen» (endet 09:30) fertig sein' },
   { k: 'li-dimmer', gw_: 'Licht', t: 'DimmerCity setup', s: '07:30', e: '09:00', est: true,
-    no: n(null, null, 'Marco'), warum: 'Ende geschätzt: im PDF keine Fertigstellung, kein Anhaltspunkt' },
+    no: n(null, null, 'Dario'), warum: 'Ende geschätzt: im PDF keine Fertigstellung, kein Anhaltspunkt' },
   { k: 'li-kabel', gw_: 'Licht', t: 'KabelTruss oben', s: '07:30', e: '08:30', est: true, gw: true,
     warum: 'Ende geschätzt: im PDF keine Fertigstellung, kein Anhaltspunkt' },
   { k: 'led-load', gw_: 'LED', t: 'LED Load In', s: '08:30', e: '09:00', est: true, gw: true,
-    no: n(null, null, 'Jan-Hendrik / Martin / Hacki'),
+    no: n(null, null, 'Kai-Joachim / Stefan / Wolle'),
     warum: 'Ende geschätzt: «Aufbau LED Backwall» beginnt 09:00' },
   { k: 'set-setup', gw_: 'Set', t: 'SetUp', s: '08:45', e: '09:30', est: true,
-    no: n(null, 'SL', 'Lolle'), warum: 'Ende geschätzt: «verlegen schwarzer Teppich» endet 09:30' },
+    no: n(null, 'SL', 'Nelly'), warum: 'Ende geschätzt: «verlegen schwarzer Teppich» endet 09:30' },
   { k: 'led-backwall', gw_: 'LED', t: 'Aufbau LED Backwall', s: '09:00', e: '12:00' },
   { k: 'r-vorhangschiene', gw_: 'Rigging', t: 'Vorhangschine hängt', s: '09:15', e: '10:00', est: true,
     warum: 'Ende geschätzt: «Vorhang oben» ist 10:00' },
@@ -52,12 +55,12 @@ const AUFBAU = [
     no: n('Original-Gewerk: C1 — C1 bezeichnet hier die Traverse, nicht die Crew'),
     warum: 'Start geschätzt (im PDF nur Fertigstellung 09:30)' },
   { k: 'set-teppich', gw_: 'Set', t: 'verlegen schwarzer Teppich', s: '09:00', e: '09:30', est: true,
-    no: n(null, 'Bühne SL / SR', 'Jenny'), warum: 'Start geschätzt (im PDF nur Fertigstellung 09:30)' },
+    no: n(null, 'Bühne SL / SR', 'Britt'), warum: 'Start geschätzt (im PDF nur Fertigstellung 09:30)' },
   { k: 'c1-kreise', gw_: 'C1', t: 'kl. Kreise', s: '09:30', e: '10:30', gw: true, no: n(null, 'Bühne') },
   { k: 'set-vorhangoben', gw_: 'Set', t: 'Vorhang oben', s: '10:00', ms: true, gw: true,
     no: n('Im PDF nur Fertigstellung 10:00 — als Zustand gelesen') },
   { k: 'li-leitern', gw_: 'Licht', t: 'Leitern fertig', s: '10:00', ms: true,
-    no: n(null, 'SL', 'Marco', null) + ' · Im PDF nur Fertigstellung 10:00 — als Zustand gelesen' },
+    no: n(null, 'SL', 'Dario', null) + ' · Im PDF nur Fertigstellung 10:00 — als Zustand gelesen' },
   { k: 'r-pods', gw_: 'Rigging', t: 'Pods (gr. Kreis) auf Bühne', s: '09:30', e: '10:30', gw: true },
   { k: 'r-lx1', gw_: 'Rigging', t: 'Lx1 oben', s: '09:50', e: '10:05' },
   { k: 'set-riser', gw_: 'Set', t: 'Aufbau Riser', s: '10:30', e: '12:30', gw: true },
@@ -145,7 +148,7 @@ const deps = DEPS.map(([f, t, type, lag], i) => ({
 const plan = {
   project: {
     id: 'amk-singleshow-2026',
-    name: 'AnnenMayKantereit — Outdoor Singleshow',
+    name: 'WinterMoosKapelle — Outdoor Singleshow',
     venue: 'Outdoor',
     start: at(SHOW, '06:00'),
     end: at(NEXT, '03:00'),

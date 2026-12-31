@@ -1589,7 +1589,7 @@ function refreshLive() {
   const n = $('live-bar');
   // Im Showablauf trägt die große Kopfzeile dieselbe Aussage, nur genauer und
   // auf den Tag bezogen. Beides nebeneinander widerspräche sich sichtbar: hier
-  // «23 laufen», dort «CURSE».
+  // «23 laufen», dort «PRISMA».
   n.hidden = !gantt.isLive || ebene === 'show';
   if (n.hidden) return;
   const parts = [];

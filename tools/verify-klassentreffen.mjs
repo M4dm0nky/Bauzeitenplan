@@ -97,7 +97,7 @@ await check('353 Balken auf 153 Vorgangszeilen', async () => {
   if (balken !== 353) return balken + ' Balken statt 353';
   return zeilen === 153 ? true : zeilen + ' Zeilen statt 153';
 });
-await check('genau zwei Zeilen sind zweispurig (SITECREW, STAPLERFAHRER stageco)', async () => {
+await check('genau zwei Zeilen sind zweispurig (SITECREW, STAPLERFAHRER rohrbau)', async () => {
   const hoehen = await p.locator('.bz-lab-task').evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height));
   const einfach = Math.min(...hoehen);
   const doppelt = hoehen.filter((h) => h > einfach * 1.5);

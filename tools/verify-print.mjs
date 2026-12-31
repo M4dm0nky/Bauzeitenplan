@@ -98,7 +98,7 @@ await check('keine zwei Balken derselben Zeile liegen übereinander', async () =
 });
 
 await check('die Nachtschicht steht auf BEIDEN Blättern, angeschnitten', async () => {
-  // «HELFER tse» läuft am 30.08. von 22:00 bis 04:00 am 31.
+  // «HELFER lvm» läuft am 30.08. von 22:00 bis 04:00 am 31.
   const a = await p.locator('.pr-sheet[data-tag="2026-08-30"] .pr-bar.is-cut-r').count();
   const c = await p.locator('.pr-sheet[data-tag="2026-08-31"] .pr-bar.is-cut-l').count();
   if (!a) return 'am 30.08. ist nichts rechts angeschnitten';

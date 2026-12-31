@@ -198,7 +198,7 @@ test('eine eigene Art wird beim Namen genannt — sonst stünde die id im Bild',
 });
 test('die Live-Ansage nennt eine eigene Art', () => {
   const st = mitTypen([{ id: 'linecheck', label: 'Line-Check' }]);
-  assert.equal(typHinweis({ title: 'SIDO', punktTyp: 'linecheck' }, st), 'Line-Check');
+  assert.equal(typHinweis({ title: 'KIMO', punktTyp: 'linecheck' }, st), 'Line-Check');
 });
 test('auch bei eigenen Arten steht der Typ nicht doppelt', () => {
   const st = mitTypen([{ id: 'linecheck', label: 'Line-Check' }]);

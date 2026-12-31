@@ -106,9 +106,9 @@ Seitenspalte ist damit allein schon der Ablaufplan.
 
 ```
 12:00  DOORS
-14:00  CREUTZFELD & JAKOB
+14:00  GRUBENLICHT & FALK
 14:30  Changeover
-14:40  OLLI BANJO
+14:40  TIMO WIMPEL
 ```
 
 Bühnen legst du an wie ein Gewerk (`+ Bühne`), benennst und sortierst sie genauso.
@@ -182,7 +182,7 @@ steht dieselbe Bedienung hinten in der Spalte *Ressourcen*.
 Bedarfs — «10 Stagehands, 08:00–22:00», ohne eigene Funktion im Ablauf. Dagegen
 rechnen die beiden Reiter **Personalbedarf** und **Maschinenbedarf** (neben
 Gantt und Tabelle): je Bezeichnung, je Stunde oder Tag, bereitgestellt · belegt
-· frei. Stehen zehn Stagehands am Nachmittag bereit und braucht SIDO um 20 Uhr
+· frei. Stehen zehn Stagehands am Nachmittag bereit und braucht KIMO um 20 Uhr
 sechs davon, zeigt der Reiter genau dort «+4» — der Rest deines Pools.
 
 **Running-Order-Blatt:** Unter *Drucken → Running Order* kommt ein A3 quer je Tag
@@ -226,7 +226,7 @@ Klick eine Minute. Daneben die Aussage im Klartext, «5 Min Delay» in Rot,
 
 **Der Ablauf rutscht, die Uhr bleibt stehen.** Balken, Beschriftungen und Pfeile
 wandern nach rechts; Achse, Ticks und Jetzt-Linie stehen auf der echten Zeit. So
-liest du an der Achse ab, wann SIDO **wirklich** auf die Bühne geht, statt es im
+liest du an der Achse ab, wann KIMO **wirklich** auf die Bühne geht, statt es im
 Kopf zu addieren — und in der Seitenspalte steht dieselbe verschobene Uhrzeit.
 Der gerechnete Verzug zieht deine Ansage ab: aus «+10 Min» wird bei 5 Minuten
 Ansage «+5 Min».

@@ -74,7 +74,7 @@ const check = async (name, fn) => {
   if (r === true) console.log('  ✓ ' + name); else { console.log('  ✗ ' + name + ': ' + r); bad++; }
 };
 
-// Mitten in der Show am Samstag: 15:30 läuft CURSE (15:20–15:55), danach kommt
+// Mitten in der Show am Samstag: 15:30 läuft PRISMA (15:20–15:55), danach kommt
 // ein Changeover. Genau dieser Zeitpunkt macht die Kopfzeile prüfbar.
 await p.clock.install({ time: new Date('2026-08-29T15:30:00') });
 
@@ -120,7 +120,7 @@ await check('die Kopfzeile zählt Bühnen und Zeiteinträge DES TAGES', async ()
 });
 await check('keine Zeile ohne Balken — die Acts des anderen Tages sind weg', async () => {
   const namen = await p.locator('.bz-lab-task .bz-lab-name').allTextContents();
-  if (namen.some((x) => /MAX HERRE|CHEFKET|MEGALOH/.test(x))) return 'Sonntag steht am Samstag im Bild';
+  if (namen.some((x) => /BEN FALKE|MIRAKEL|TOLEMAR/.test(x))) return 'Sonntag steht am Samstag im Bild';
   const leer = await p.locator('.bz-track-task').evaluateAll((ts) =>
     ts.filter((t) => t.querySelectorAll('.bz-bar, .bz-ms').length === 0).length);
   return leer === 0 ? true : leer + ' Zeilen ohne einen einzigen Balken';
@@ -135,7 +135,7 @@ await check('der Kalender-Knopf bringt den Sonntag', async () => {
   const pr = (await kpi('Zeiteinträge')).trim();
   const namen = await p.locator('.bz-lab-task .bz-lab-name').allTextContents();
   if (pr !== '15') return pr + ' Zeiteinträge am Sonntag statt 15';
-  if (!namen.some((x) => x.trim() === 'MAX HERRE & JOY DENALANE')) return 'MAX HERRE fehlt';
+  if (!namen.some((x) => x.trim() === 'BEN FALKE & INA SOLBERG')) return 'BEN FALKE fehlt';
   if (namen.length !== 15) return namen.length + ' Zeilen am Sonntag statt 15';
   await waehleTag(0);                   // zurück auf Samstag für die Folgeprüfungen
   await p.waitForTimeout(600);
@@ -159,14 +159,14 @@ await check('die Namensspalte IST der Ablaufplan — Zeile für Zeile wie im PDF
     n.querySelector('.bz-lab-name')?.textContent.trim() || '',
   ].join(' ')));
   const soll = [
-    '12:00 Uhr (120 min) DOORS', '14:00 Uhr (30 min) CREUTZFELD & JAKOB',
-    '14:30 Uhr (10 min) Changeover', '14:40 Uhr (30 min) OLLI BANJO',
-    '15:10 Uhr (10 min) Changeover', '15:20 Uhr (35 min) CURSE',
-    '15:55 Uhr (10 min) Changeover', '16:05 Uhr (40 min) STIEBER TWINS & CORA E',
-    '16:45 Uhr (10 min) Changeover', '16:55 Uhr (40 min) TORCH FEAT. TONI L',
-    '17:35 Uhr (15 min) Changeover + FLYING STEPS', '17:50 Uhr (40 min) EKO FRESH',
-    '18:30 Uhr (30 min) Changeover', '19:00 Uhr (60 min) KOOL SAVAS',
-    '20:00 Uhr (40 min) Changeover', '20:40 Uhr (70 min) SIDO',
+    '12:00 Uhr (120 min) DOORS', '14:00 Uhr (30 min) GRUBENLICHT & FALK',
+    '14:30 Uhr (10 min) Changeover', '14:40 Uhr (30 min) TIMO WIMPEL',
+    '15:10 Uhr (10 min) Changeover', '15:20 Uhr (35 min) PRISMA',
+    '15:55 Uhr (10 min) Changeover', '16:05 Uhr (40 min) KESSLER ZWEI & LINA B',
+    '16:45 Uhr (10 min) Changeover', '16:55 Uhr (40 min) LUNTE FEAT. NICO R',
+    '17:35 Uhr (15 min) Changeover + DREHER TRUPPE', '17:50 Uhr (40 min) MIKA FROST',
+    '18:30 Uhr (30 min) Changeover', '19:00 Uhr (60 min) JARO BRANDT',
+    '20:00 Uhr (40 min) Changeover', '20:40 Uhr (70 min) KIMO',
     '21:50 Uhr — SHOW END',
   ];
   if (zeilen.length !== soll.length) return zeilen.length + ' Zeilen statt ' + soll.length;
@@ -221,7 +221,7 @@ const gwVon = (loc) => loc.evaluate((n) => n.style.getPropertyValue('--gw').trim
 await check('die Balken sind GEFÜLLT, nicht nur umrandet', async () => {
   // «geplant» wird sonst transparent mit farbigem Innenrand dargestellt — im
   // Showablauf pflegt den Status niemand, also sähe der ganze Abend leer aus.
-  const bg = await balken('CURSE').evaluate((n) => getComputedStyle(n).backgroundColor);
+  const bg = await balken('PRISMA').evaluate((n) => getComputedStyle(n).backgroundColor);
   if (/transparent|rgba\(0, 0, 0, 0\)/.test(bg)) return 'transparent: ' + bg;
   return true;
 });
@@ -244,17 +244,17 @@ await check('ohne eigene Farbe tragen alle Punkte die der Bühne', async () => {
 });
 
 await check('ein Ton im Panel färbt genau diesen Balken um', async () => {
-  await balken('CURSE').click();
+  await balken('PRISMA').click();
   await p.waitForTimeout(500);
   if (await p.locator('#ins .ins-farbe').isHidden()) return 'keine Farbwahl im Panel';
-  const vorher = await gwVon(balken('CURSE'));
-  const nachbar = await gwVon(balken('OLLI BANJO'));
+  const vorher = await gwVon(balken('PRISMA'));
+  const nachbar = await gwVon(balken('TIMO WIMPEL'));
   // Ton 4 — irgendeiner, der nicht der geerbte ist.
   await p.locator('#ins .ins-ton').nth(3).click();
   await p.waitForTimeout(600);
-  const nachher = await gwVon(balken('CURSE'));
+  const nachher = await gwVon(balken('PRISMA'));
   if (nachher === vorher) return 'die Farbe hat sich nicht geändert (' + nachher + ')';
-  if ((await gwVon(balken('OLLI BANJO'))) !== nachbar) return 'der Nachbar hat sich mitgefärbt';
+  if ((await gwVon(balken('TIMO WIMPEL'))) !== nachbar) return 'der Nachbar hat sich mitgefärbt';
   return true;
 });
 
@@ -266,23 +266,23 @@ await check('der gewählte Ton ist im Panel markiert', async () => {
 });
 
 await check('Schraffur macht aus dem Ton denselben Ton mit Muster', async () => {
-  const farbe = await gwVon(balken('CURSE'));
+  const farbe = await gwVon(balken('PRISMA'));
   await p.locator('#ins .ins-tex input').check();
   await p.waitForTimeout(600);
-  if ((await gwVon(balken('CURSE'))) !== farbe) return 'der Farbton hat sich mitgeändert';
-  const tex = await balken('CURSE').getAttribute('data-tex');
+  if ((await gwVon(balken('PRISMA'))) !== farbe) return 'der Farbton hat sich mitgeändert';
+  const tex = await balken('PRISMA').getAttribute('data-tex');
   return tex === '1' ? true : 'keine Schraffur am Balken';
 });
 
 await check('die Farbe überlebt das Neuladen', async () => {
-  const vorher = await gwVon(balken('CURSE'));
+  const vorher = await gwVon(balken('PRISMA'));
   await p.waitForTimeout(1200);          // Auto-Save wartet 800 ms
   await p.reload();
   await p.waitForSelector('.bz-lab', { timeout: 20000 });
   await p.waitForTimeout(900);
-  const nachher = await gwVon(balken('CURSE'));
+  const nachher = await gwVon(balken('PRISMA'));
   if (nachher !== vorher) return 'nach dem Neuladen ' + nachher + ' statt ' + vorher;
-  return (await balken('CURSE').getAttribute('data-tex')) === '1' ? true : 'Schraffur ist weg';
+  return (await balken('PRISMA').getAttribute('data-tex')) === '1' ? true : 'Schraffur ist weg';
 });
 
 await check('die Beschriftung bleibt auf JEDEM der zehn Töne lesbar', async () => {
@@ -319,13 +319,13 @@ await check('die Beschriftung bleibt auf JEDEM der zehn Töne lesbar', async () 
 await p.screenshot({ path: join(here, 'shots', 'showablauf-farbe.png') });
 
 await check('«wie Bühne» nimmt die eigene Farbe zurück', async () => {
-  const geerbt = await gwVon(balken('OLLI BANJO'));   // hat nie eine eigene bekommen
-  await balken('CURSE').click();
+  const geerbt = await gwVon(balken('TIMO WIMPEL'));   // hat nie eine eigene bekommen
+  await balken('PRISMA').click();
   await p.waitForTimeout(500);
   await p.locator('#ins .ins-farbe-x').click();
   await p.waitForTimeout(600);
-  if ((await gwVon(balken('CURSE'))) !== geerbt) return 'CURSE trägt weiter eine eigene Farbe';
-  return (await balken('CURSE').getAttribute('data-tex')) === null ? true : 'Schraffur blieb hängen';
+  if ((await gwVon(balken('PRISMA'))) !== geerbt) return 'PRISMA trägt weiter eine eigene Farbe';
+  return (await balken('PRISMA').getAttribute('data-tex')) === null ? true : 'Schraffur blieb hängen';
 });
 
 await check('im Bauzeitenplan gibt es keine Farbwahl', async () => {
@@ -384,24 +384,24 @@ const idVon = (titel) => p.evaluate((t) => {
 const zeileVon = async (titel) => p.locator('tr[data-id="' + await idVon(titel) + '"]');
 
 await check('eine Anforderung tippen kommt an — und ⌘Z nimmt sie zurück', async () => {
-  const r = await zeileVon('CURSE');
+  const r = await zeileVon('PRISMA');
   const feld = r.locator('.c-anf input');
   await feld.fill('2× Wedge, Barrierengasse');
   await feld.press('Tab');
   await p.waitForTimeout(1400);        // Auto-Save wartet 800 ms
   const drin = await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    return (raw.tasks || []).find((t) => t.title === 'CURSE')?.anforderungen;
+    return (raw.tasks || []).find((t) => t.title === 'PRISMA')?.anforderungen;
   });
   if (drin !== '2× Wedge, Barrierengasse') return 'gespeichert: ' + JSON.stringify(drin);
   await p.keyboard.press('Meta+z');
   await p.waitForTimeout(500);
-  const zurueck = await (await zeileVon('CURSE')).locator('.c-anf input').inputValue();
+  const zurueck = await (await zeileVon('PRISMA')).locator('.c-anf input').inputValue();
   return zurueck === '' ? true : 'nach ⌘Z steht noch «' + zurueck + '» im Feld';
 });
 
 await check('Material und Kontakt gehen denselben Weg', async () => {
-  const r = await zeileVon('SIDO');
+  const r = await zeileVon('KIMO');
   await r.locator('.c-mat input').fill('1 Riser 2×1 m');
   await r.locator('.c-mat input').press('Tab');
   await r.locator('.c-kon input').fill('Tourmanager Ruth');
@@ -409,7 +409,7 @@ await check('Material und Kontakt gehen denselben Weg', async () => {
   await p.waitForTimeout(1400);        // Auto-Save wartet 800 ms
   const t = await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    return (raw.tasks || []).find((x) => x.title === 'SIDO');
+    return (raw.tasks || []).find((x) => x.title === 'KIMO');
   });
   return t.material === '1 Riser 2×1 m' && t.kontakt === 'Tourmanager Ruth'
     ? true : JSON.stringify({ m: t.material, k: t.kontakt });
@@ -449,9 +449,9 @@ const shText = async (cls) => (await p.locator('#showhead .' + cls + ' .sh-v').t
 
 await check('die Kopfzeile ist da', async () =>
   (await p.locator('#showhead').isVisible()) ? true : 'versteckt');
-await check('JETZT sagt CURSE an', async () => {
+await check('JETZT sagt PRISMA an', async () => {
   const v = await shText('sh-now');
-  return v === 'CURSE' ? true : '«' + v + '»';
+  return v === 'PRISMA' ? true : '«' + v + '»';
 });
 await check('ALS NÄCHSTES sagt den Umbau an, nicht «Act»', async () => {
   const v = await shText('sh-next');
@@ -579,8 +579,8 @@ await check('leere Felder drucken als Ausfülllinie', async () => {
   return parseFloat(rand) > 0 ? true : 'die Linie hat keine Stärke';
 });
 await check('ausgefüllte Felder drucken ihren Text', async () => {
-  // «1 Riser 2×1 m» wurde oben bei SIDO eingetragen und liegt in localStorage.
-  const t = await p.locator('.pr-ro-r', { hasText: 'SIDO' }).first().locator('.pr-ro-m').textContent();
+  // «1 Riser 2×1 m» wurde oben bei KIMO eingetragen und liegt in localStorage.
+  const t = await p.locator('.pr-ro-r', { hasText: 'KIMO' }).first().locator('.pr-ro-m').textContent();
   return /Riser/.test(t) ? true : '«' + t.trim() + '»';
 });
 await check('kein Typ steht doppelt — «Changeover / Changeover»', async () => {
@@ -722,7 +722,7 @@ console.log('\nSOUNDCHECK ALS EIGENER ZEITEINTRAG');
 await check('im Panel eines Acts steht ein Soundcheck-Bereich', async () => {
   await p.locator('[data-view="gantt"]').click();
   await p.waitForTimeout(600);
-  await p.locator('.bz-bar').filter({ hasText: 'SIDO' }).first().click();
+  await p.locator('.bz-bar').filter({ hasText: 'KIMO' }).first().click();
   await p.waitForTimeout(600);
   return (await p.locator('#ins .ins-sc').count()) === 1 ? true : 'kein Soundcheck-Bereich';
 });
@@ -734,20 +734,20 @@ await check('ANLEGEN ERZEUGT EINEN BALKEN IM SETUP', async () => {
   await p.waitForTimeout(900);
   const sc = await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    const sido = (raw.tasks || []).find((x) => x.title === 'SIDO');
-    return (raw.tasks || []).find((x) => x.fuer === (sido || {}).id) || null;
+    const kimo = (raw.tasks || []).find((x) => x.title === 'KIMO');
+    return (raw.tasks || []).find((x) => x.fuer === (kimo || {}).id) || null;
   });
   if (!sc) return 'kein Zeiteintrag angelegt';
   if (sc.abschnitt !== 'setup') return 'liegt im Abschnitt «' + sc.abschnitt + '»';
-  if (sc.title !== 'Soundcheck SIDO') return 'heißt «' + sc.title + '»';
+  if (sc.title !== 'Soundcheck KIMO') return 'heißt «' + sc.title + '»';
   // Am Vormittag, nicht kurz vor dem Auftritt: ein Soundcheck läuft im Setup.
   if (!sc.start.startsWith('2026-08-29T08:00')) return 'beginnt um ' + sc.start.slice(11) + ', erwartet 08:00';
 
   await gehe('setup');
   await p.waitForTimeout(900);
   const namen = await p.locator('.bz-lab-task .bz-lab-name').allTextContents();
-  if (!namen.some((x) => x.trim() === 'Soundcheck SIDO')) return 'im Setup nicht zu sehen: ' + namen.join('|');
-  const balken = await p.locator('.bz-bar').filter({ hasText: 'Soundcheck SIDO' }).count();
+  if (!namen.some((x) => x.trim() === 'Soundcheck KIMO')) return 'im Setup nicht zu sehen: ' + namen.join('|');
+  const balken = await p.locator('.bz-bar').filter({ hasText: 'Soundcheck KIMO' }).count();
   return balken === 1 ? true : balken + ' Balken für den Soundcheck';
 });
 
@@ -756,7 +756,7 @@ await p.screenshot({ path: join(here, 'shots', 'showablauf-soundcheck.png') });
 await check('er hat eine Dauer, die sich ändern lässt', async () => {
   await gehe('show');
   await p.waitForTimeout(800);
-  await p.locator('.bz-bar').filter({ hasText: 'SIDO' }).first().click();
+  await p.locator('.bz-bar').filter({ hasText: 'KIMO' }).first().click();
   await p.waitForTimeout(600);
   const dauer = p.locator('#ins .ins-sc input').nth(1);
   if ((await dauer.inputValue()) !== '1h') return 'Vorgabe ist «' + (await dauer.inputValue()) + '», erwartet 1h';
@@ -765,8 +765,8 @@ await check('er hat eine Dauer, die sich ändern lässt', async () => {
   await p.waitForTimeout(1400);
   const min = await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    const sido = (raw.tasks || []).find((x) => x.title === 'SIDO');
-    const sc = (raw.tasks || []).find((x) => x.fuer === (sido || {}).id);
+    const kimo = (raw.tasks || []).find((x) => x.title === 'KIMO');
+    const sc = (raw.tasks || []).find((x) => x.fuer === (kimo || {}).id);
     return sc ? (new Date(sc.end) - new Date(sc.start)) / 60000 : null;
   });
   return min === 90 ? true : min + ' Minuten statt 90';
@@ -775,8 +775,8 @@ await check('er hat eine Dauer, die sich ändern lässt', async () => {
 // Der Soundcheck im Panel ist wie der Termin des Acts ein ENTWURF (js/entwurf.js).
 const scLesen = () => p.evaluate(() => {
   const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-  const sido = (raw.tasks || []).find((x) => x.title === 'SIDO');
-  const sc = (raw.tasks || []).find((x) => x.fuer === (sido || {}).id);
+  const kimo = (raw.tasks || []).find((x) => x.title === 'KIMO');
+  const sc = (raw.tasks || []).find((x) => x.fuer === (kimo || {}).id);
   return sc ? sc.start.slice(11, 16) + '-' + sc.end.slice(11, 16) : null;
 });
 
@@ -823,17 +823,17 @@ await check('den Act löschen nimmt den Soundcheck mit', async () => {
   // Sonst bliebe eine Waise mit totem `fuer` zurück, die niemand mehr findet.
   await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    window.__sido = (raw.tasks || []).find((x) => x.title === 'SIDO').id;
+    window.__kimo = (raw.tasks || []).find((x) => x.title === 'KIMO').id;
   });
   await p.locator('#ins .ins-x').click();
   await p.waitForTimeout(400);
-  await p.locator('.bz-bar').filter({ hasText: 'SIDO' }).first().click({ button: 'right' });
+  await p.locator('.bz-bar').filter({ hasText: 'KIMO' }).first().click({ button: 'right' });
   await p.waitForTimeout(500);
   await p.locator('.mn-i', { hasText: 'Löschen' }).first().click();
   await p.waitForTimeout(1400);
   const rest = await p.evaluate(() => {
     const raw = JSON.parse(localStorage.getItem('bzp_p_' + localStorage.getItem('bzp_active')) || '{}');
-    return (raw.tasks || []).filter((x) => x.fuer === window.__sido).length;
+    return (raw.tasks || []).filter((x) => x.fuer === window.__kimo).length;
   });
   if (rest) return rest + ' verwaiste Soundchecks';
   await p.keyboard.press('Meta+z');       // Act und Soundcheck zusammen zurück
@@ -847,7 +847,7 @@ await check('den Act löschen nimmt den Soundcheck mit', async () => {
 await check('den Soundcheck wieder entfernen räumt den Setup leer', async () => {
   await gehe('show');
   await p.waitForTimeout(700);
-  await p.locator('.bz-bar').filter({ hasText: 'SIDO' }).first().click();
+  await p.locator('.bz-bar').filter({ hasText: 'KIMO' }).first().click();
   await p.waitForTimeout(600);
   await p.locator('#ins .ins-sc .btn-danger').click();
   await p.waitForTimeout(1200);
@@ -863,7 +863,7 @@ await check('Showablauf: Zeile ohne Termin beginnt bündig mit terminierten Zeil
   await gehe('show');
   await p.locator('[data-view="gantt"]').click();
   await p.waitForTimeout(800);
-  await p.locator('.bz-bar').filter({ hasText: 'SIDO' }).first().click();
+  await p.locator('.bz-bar').filter({ hasText: 'KIMO' }).first().click();
   await p.waitForTimeout(600);
   await p.locator('#ins .ins-termin input').first().fill('');
   await p.locator('#ins .ins-termin input').nth(2).fill('');
@@ -1575,13 +1575,13 @@ console.log('\nNACH DER SHOW (Uhr 23:00)');
   await xp.goto(BASE + '/index.html?plan=leer&ansicht=setup');
   await xp.waitForSelector('.bz-lab', { timeout: 20000 });
   await xp.waitForTimeout(700);
-  // Vorbedingung: im Setup (leer) und am 29.08.; CHEFKET spielt nur am 30.08. in der Show.
+  // Vorbedingung: im Setup (leer) und am 29.08.; MIRAKEL spielt nur am 30.08. in der Show.
   await check('Vorbedingung: Setup-Ansicht, Tag 29.08.', async () => {
     const t = await xp.locator('#tag-wahl').textContent();
     const sel = await xp.locator('#seg-abschnitt button[data-ansicht="setup"]').getAttribute('aria-pressed');
     return /29\.08/.test(t) && sel === 'true' ? true : t + ' / setup ' + sel;
   });
-  await xp.fill('#suche', 'chefket');
+  await xp.fill('#suche', 'mirakel');
   await xp.waitForTimeout(250);
   await xp.keyboard.press('Enter');
   await xp.waitForTimeout(700);
@@ -1593,13 +1593,13 @@ console.log('\nNACH DER SHOW (Uhr 23:00)');
   await check('Gantt zeigt und wählt den Treffer, Panel nennt ihn', async () => {
     const n = await xp.locator('.bz-lab.is-sel').count();
     const panel = await xp.locator('#ins').innerText().catch(() => '');
-    return n >= 1 && /CHEFKET/.test(panel) ? true : `ausgewählt ${n}, Panel «${panel.slice(0, 40)}»`;
+    return n >= 1 && /MIRAKEL/.test(panel) ? true : `ausgewählt ${n}, Panel «${panel.slice(0, 40)}»`;
   });
-  await check('Tabelle zeigt denselben Tag (CHEFKET da, CURSE vom 29.08. nicht)', async () => {
+  await check('Tabelle zeigt denselben Tag (MIRAKEL da, PRISMA vom 29.08. nicht)', async () => {
     await xp.locator('[data-view="tabelle"]').click();
     await xp.waitForTimeout(500);
     const txt = await xp.locator('#tb').evaluate((n) => [...n.querySelectorAll('.c-title input')].map((i) => i.value).join('|'));
-    return /CHEFKET/.test(txt) && !/CURSE/.test(txt) ? true : txt.slice(0, 120);
+    return /MIRAKEL/.test(txt) && !/PRISMA/.test(txt) ? true : txt.slice(0, 120);
   });
   if (xerr.length) { console.log('  ✗ JS-Fehler: ' + xerr[0]); bad++; }
   await xCtx.close();

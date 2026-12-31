@@ -19,23 +19,23 @@ const test = (name, fn) => { try { const r = fn(); if (r && typeof r.then === 'f
 
 console.log('\nTagesblätter — Notiz fürs Blatt');
 test('Dienstleister und Kopfzahl bleiben stehen', () => {
-  assert.equal(notizFuerDruck('StageCo · Tag 1 von 3'), 'StageCo · Tag 1 von 3');
-  assert.equal(notizFuerDruck('36StageXL · Michael + 4 Helfer'), '36StageXL · Michael + 4 Helfer');
+  assert.equal(notizFuerDruck('RohrBau · Tag 1 von 3'), 'RohrBau · Tag 1 von 3');
+  assert.equal(notizFuerDruck('42HandsXL · Andreas + 4 Helfer'), '42HandsXL · Andreas + 4 Helfer');
 });
 test('Quellenhinweise fallen weg — sie gelten dem PDF, nicht der Arbeit', () => {
   // Sonst stünde bei «Sanitäter vor Ort» eine Bemerkung übers Quelldokument da,
   // wo die Firma hingehört.
-  assert.equal(notizFuerDruck('Mobi Hub · Uhrzeit in V07 nicht angegeben'), 'Mobi Hub');
+  assert.equal(notizFuerDruck('Hebe Hof · Uhrzeit in V07 nicht angegeben'), 'Hebe Hof');
   assert.equal(notizFuerDruck('Uhrzeit in V07 nicht angegeben'), '');
-  assert.equal(notizFuerDruck('BEST · Ende in V07 «open»'), 'BEST');
-  assert.equal(notizFuerDruck('Wölkchen · Kram · schließende Klammer in V07 nicht gedruckt'), 'Wölkchen · Kram');
+  assert.equal(notizFuerDruck('WACH · Ende in V07 «open»'), 'WACH');
+  assert.equal(notizFuerDruck('Häuschen · Kram · schließende Klammer in V07 nicht gedruckt'), 'Häuschen · Kram');
 });
 test('lange Stücklisten werden gekürzt, nicht abgeschnitten', () => {
   const t = plan.tasks.find((x) => x.title === 'Anlieferung Container');
   const s = notizFuerDruck(t.notes);
   assert.ok(s.length <= 38, s.length + ' Zeichen');
   assert.ok(s.endsWith('…'), 'gekürzt wird sichtbar gemacht');
-  assert.ok(s.startsWith('Wölkchen'), 'der Dienstleister steht vorn');
+  assert.ok(s.startsWith('Häuschen'), 'der Dienstleister steht vorn');
 });
 test('keine Notiz gibt einen leeren String, keinen Absturz', () => {
   assert.equal(notizFuerDruck(''), '');

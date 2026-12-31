@@ -180,7 +180,7 @@ Programmpunkt trägt seine eigene Zeile, `lanes` ist immer 1: zwei gleichzeitige
 Dinge auf einer Bühne sind zwei Zeilen, keine Spuren. **Uhrzeit und Dauer stehen
 links vor dem Namen** (`bz-lab-zeit`/`bz-lab-dauer`, beide mit fester Breite und
 `tabular-nums`, damit die Namen auf einer Kante beginnen) — damit ist die
-Seitenspalte allein schon der Ablaufplan: `14:00 Uhr (30 min) CREUTZFELD & JAKOB`.
+Seitenspalte allein schon der Ablaufplan: `14:00 Uhr (30 min) GRUBENLICHT & FALK`.
 
 **Die Dauer in MINUTEN**, nicht in «0,5 h»: bei einem Ablauf zählt man Minuten.
 Ein Meilenstein bekommt einen Strich, keine Null. Im Bauzeitenplan wäre beides
@@ -278,7 +278,7 @@ heißt «plus fünf», dass es später wird.
 
 (2) wäre eine Lupe auf den Plan: man sähe, wo man im Ablauf steht, müsste die
 wirkliche Uhrzeit aber im Kopf addieren — und genau die will man am Pult ablesen
-(«wann geht SIDO auf die Bühne?»). (3) wirft den ursprünglichen Plan weg; ein
+(«wann geht KIMO auf die Bühne?»). (3) wirft den ursprünglichen Plan weg; ein
 Versatz ist eine Beobachtung über den Abend, keine Umplanung, und morgen früh wäre
 die Datei dauerhaft verschoben. Also (1): der **Ablauf** rutscht, die **Uhr** ist
 der feste Punkt, gegen den er überhaupt eine Aussage ist.
@@ -1311,7 +1311,7 @@ füllt die Breite» ist eine Zusage, die bei jeder Breite gilt.
 ### Keine Platzhaltertexte in Freitextspalten.
 
 Ein «z. B. 2× Wedge» in siebzehn Zeilen
-sieht aus wie siebzehnmal eingetragener Inhalt; SIDOs echtes «1 Riser 2×1 m» war
+sieht aus wie siebzehnmal eingetragener Inhalt; KIMOs echtes «1 Riser 2×1 m» war
 darin nicht zu finden. Was die Spalte will, sagt ihre Überschrift.
 
 ### Das Running-Order-Blatt kennt den Abschnitt.

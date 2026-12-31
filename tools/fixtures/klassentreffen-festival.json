@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "exported": "2026-08-25T19:13:38.488Z",
+  "exported": "2026-12-31T08:48:01.833Z",
   "app": "Bauzeitenplan",
-  "version": "0.7.1",
+  "version": "1.2.0",
   "project": {
     "id": "klassentreffen-festival-2026",
     "name": "Klassentreffen Festival 2026",
@@ -184,7 +184,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -210,7 +210,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -223,7 +223,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -236,7 +236,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -249,7 +249,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ALBA",
+      "notes": "TONA",
       "estimated": false
     },
     {
@@ -262,7 +262,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ALBA",
+      "notes": "TONA",
       "estimated": false
     },
     {
@@ -275,7 +275,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "RDB",
+      "notes": "VGL",
       "estimated": false
     },
     {
@@ -288,7 +288,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trafö",
+      "notes": "Hebix",
       "estimated": false
     },
     {
@@ -314,7 +314,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 1x Trio Anlage (Team Spindler), 1x Duo Anlage (AvS), 5x Solocontainer (STM, Stageco, Dienstleister, stagecrew, IT), 2x WC Container (Produktion, Stage)",
+      "notes": "Häuschen · 1x Trio Anlage (Team Kessner), 1x Duo Anlage (PvL), 5x Solocontainer (KTW, RohrBau, Dienstleister, bühnenteam, IT), 2x WC Container (Produktion, Stage)",
       "estimated": false
     },
     {
@@ -327,7 +327,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -340,33 +340,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t14",
       "gewerk": "g19",
-      "title": "HELFER eps",
+      "title": "HELFER zbs",
       "start": "2026-08-21T10:00",
       "end": "2026-08-21T12:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t15",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER eps",
+      "title": "STAPLERFAHRER zbs",
       "start": "2026-08-21T10:00",
       "end": "2026-08-21T12:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -379,7 +379,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "EPS",
+      "notes": "ZBS",
       "estimated": false
     },
     {
@@ -398,27 +398,27 @@
     {
       "id": "t18",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-21T12:00",
       "end": "2026-08-21T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t19",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-21T12:00",
       "end": "2026-08-21T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -431,7 +431,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "SunnyBorrito",
+      "notes": "MondTortilla",
       "estimated": false
     },
     {
@@ -444,7 +444,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -470,7 +470,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST · Ende in V07 «open»",
+      "notes": "WACH · Ende in V07 «open»",
       "estimated": true
     },
     {
@@ -483,7 +483,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -496,7 +496,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -515,27 +515,27 @@
     {
       "id": "t27",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-22T08:00",
       "end": "2026-08-22T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t28",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-22T08:00",
       "end": "2026-08-22T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -561,7 +561,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 4 Helfer",
+      "notes": "42HandsXL · Andreas + 4 Helfer",
       "estimated": false
     },
     {
@@ -574,7 +574,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -587,7 +587,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXl · Karsten",
+      "notes": "42HandsXL · Torsten",
       "estimated": false
     },
     {
@@ -600,7 +600,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 1x Duo Anlage (Security), 2x Solo Container (ME, Channel), 2x Lager (Cleaning, Site)",
+      "notes": "Häuschen · 1x Duo Anlage (Security), 2x Solo Container (WS, Kanalux), 2x Lager (Cleaning, Site)",
       "estimated": false
     },
     {
@@ -626,7 +626,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -639,7 +639,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -678,7 +678,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Yannik",
+      "notes": "Jonas",
       "estimated": false
     },
     {
@@ -691,7 +691,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "SunnyBorrito",
+      "notes": "MondTortilla",
       "estimated": false
     },
     {
@@ -704,7 +704,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Japo ?",
+      "notes": "Timb ?",
       "estimated": false
     },
     {
@@ -717,7 +717,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh / Site",
+      "notes": "Kelle / Site",
       "estimated": false
     },
     {
@@ -730,7 +730,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -743,7 +743,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -769,20 +769,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t47",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-23T08:00",
       "end": "2026-08-23T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -808,20 +808,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 4 Helfer",
+      "notes": "42HandsXL · Andreas + 4 Helfer",
       "estimated": false
     },
     {
       "id": "t50",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-23T08:00",
       "end": "2026-08-23T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -847,7 +847,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -860,7 +860,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "SunnyBorrito",
+      "notes": "MondTortilla",
       "estimated": false
     },
     {
@@ -873,7 +873,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -886,7 +886,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -899,7 +899,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -912,20 +912,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t58",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-24T08:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -944,14 +944,14 @@
     {
       "id": "t60",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-24T08:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -964,33 +964,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t62",
       "gewerk": "g19",
-      "title": "HELFER HypeIT",
+      "title": "HELFER NetzIT",
       "start": "2026-08-24T08:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t63",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER HypeIT",
+      "title": "STAPLERFAHRER NetzIT",
       "start": "2026-08-24T08:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -1042,7 +1042,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Helot",
+      "notes": "Kühla",
       "estimated": false
     },
     {
@@ -1068,7 +1068,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 2x Duo Anlage (Channel, Trinity), 4x Solocontainer (Office Sido, Artist Hospitality, Booking, Dressing Rooms), 1x WC Container (Produktion), 1x Maxi WC Container (Artist)",
+      "notes": "Häuschen · 2x Duo Anlage (Kanalux, Dreiklee), 4x Solocontainer (Office Kimo, Artist Hospitality, Booking, Dressing Rooms), 1x WC Container (Produktion), 1x Maxi WC Container (Artist)",
       "estimated": false
     },
     {
@@ -1081,7 +1081,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo",
+      "notes": "RohrBau",
       "estimated": false
     },
     {
@@ -1094,7 +1094,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo · Tag 1 von 3",
+      "notes": "RohrBau · Tag 1 von 3",
       "estimated": false
     },
     {
@@ -1107,7 +1107,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -1126,14 +1126,14 @@
     {
       "id": "t74",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-24T13:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 3 Fahrer",
+      "notes": "42HandsXL · 3 Fahrer",
       "estimated": false
     },
     {
@@ -1146,7 +1146,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -1165,7 +1165,7 @@
     {
       "id": "t77",
       "gewerk": "g11",
-      "title": "Aufbau Aufenthaltszelte BEST / UG",
+      "title": "Aufbau Aufenthaltszelte WACH / HV",
       "start": "2026-08-24T14:00",
       "end": "2026-08-24T18:00",
       "milestone": false,
@@ -1185,7 +1185,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -1198,7 +1198,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -1211,20 +1211,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t81",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -1243,14 +1243,14 @@
     {
       "id": "t83",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -1263,72 +1263,72 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t85",
       "gewerk": "g19",
-      "title": "HELFER HypeIT",
+      "title": "HELFER NetzIT",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t86",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 3 Fahrer",
+      "notes": "42HandsXL · 3 Fahrer",
       "estimated": false
     },
     {
       "id": "t87",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER HypeIT",
+      "title": "STAPLERFAHRER NetzIT",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t88",
       "gewerk": "g19",
-      "title": "CLIMBER stageco",
+      "title": "CLIMBER rohrbau",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Climber",
+      "notes": "42HandsXL · 10 Climber",
       "estimated": false
     },
     {
       "id": "t89",
       "gewerk": "g19",
-      "title": "STEELHANDS stageco",
+      "title": "STEELHANDS rohrbau",
       "start": "2026-08-25T08:00",
       "end": "2026-08-25T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Steelhands",
+      "notes": "42HandsXL · 10 Steelhands",
       "estimated": false
     },
     {
@@ -1341,7 +1341,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -1354,7 +1354,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 2x Duo Anlage (Sido/MJ, Savas/Samy), 2x Solocontainer (2x Büro), 1x Maxi Dusche (Artist), 3x WC Container (2x VIP, 1x Artist), 2x Kassencontainer, 14x Toilettenkabine, 8x Kabine Gastro, 12x Raketen",
+      "notes": "Häuschen · 2x Duo Anlage (Kimo/NB, Brandt/Fino), 2x Solocontainer (2x Büro), 1x Maxi Dusche (Artist), 3x WC Container (2x VIP, 1x Artist), 2x Kassencontainer, 14x Toilettenkabine, 8x Kabine Gastro, 12x Raketen",
       "estimated": false
     },
     {
@@ -1367,7 +1367,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo · Tag 2 von 3",
+      "notes": "RohrBau · Tag 2 von 3",
       "estimated": false
     },
     {
@@ -1386,14 +1386,14 @@
     {
       "id": "t94",
       "gewerk": "g16",
-      "title": "Abholung Schiri-Hochstuhl TC Blau-Weiß",
+      "title": "Abholung Schiri-Hochstuhl TC Rot-Gold",
       "start": "2026-08-25T10:00",
       "end": "2026-08-25T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1x Patrick mit Sprinter",
+      "notes": "42HandsXL · 1x Florian mit Sprinter",
       "estimated": false
     },
     {
@@ -1406,7 +1406,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -1419,7 +1419,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · 60 to Kran",
+      "notes": "Hebe Hof · 60 to Kran",
       "estimated": false
     },
     {
@@ -1432,7 +1432,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -1445,7 +1445,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -1458,20 +1458,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t100",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -1490,14 +1490,14 @@
     {
       "id": "t102",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -1510,33 +1510,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t104",
       "gewerk": "g19",
-      "title": "HELFER HypeIT",
+      "title": "HELFER NetzIT",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t105",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 3 Fahrer",
+      "notes": "42HandsXL · 3 Fahrer",
       "estimated": false
     },
     {
@@ -1549,33 +1549,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · 60 to Kran",
+      "notes": "Hebe Hof · 60 to Kran",
       "estimated": false
     },
     {
       "id": "t107",
       "gewerk": "g19",
-      "title": "CLIMBER stageco",
+      "title": "CLIMBER rohrbau",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Climber",
+      "notes": "42HandsXL · 10 Climber",
       "estimated": false
     },
     {
       "id": "t108",
       "gewerk": "g19",
-      "title": "STEELHANDS stageco",
+      "title": "STEELHANDS rohrbau",
       "start": "2026-08-26T08:00",
       "end": "2026-08-26T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Steelhands",
+      "notes": "42HandsXL · 10 Steelhands",
       "estimated": false
     },
     {
@@ -1588,7 +1588,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 6 Helfer",
+      "notes": "42HandsXL · Andreas + 6 Helfer",
       "estimated": false
     },
     {
@@ -1601,7 +1601,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Japo",
+      "notes": "Timb",
       "estimated": false
     },
     {
@@ -1614,7 +1614,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -1640,7 +1640,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo · Tag 3 von 3",
+      "notes": "RohrBau · Tag 3 von 3",
       "estimated": false
     },
     {
@@ -1653,7 +1653,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 86x Toilettenkabine, 5x CAP Kabine, 8x Rakete",
+      "notes": "Häuschen · 86x Toilettenkabine, 5x CAP Kabine, 8x Rakete",
       "estimated": false
     },
     {
@@ -1711,14 +1711,14 @@
     {
       "id": "t119",
       "gewerk": "g16",
-      "title": "Abholung Parkkrallen Boehlke",
+      "title": "Abholung Parkkrallen Brandis",
       "start": "2026-08-26T10:00",
       "end": "2026-08-26T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1x Patrick mit Sprinter",
+      "notes": "42HandsXL · 1x Florian mit Sprinter",
       "estimated": false
     },
     {
@@ -1731,7 +1731,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -1744,7 +1744,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -1757,33 +1757,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t123",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER eps",
+      "title": "STAPLERFAHRER zbs",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t124",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -1809,20 +1809,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 4 Helfer",
+      "notes": "42HandsXL · Andreas + 4 Helfer",
       "estimated": false
     },
     {
       "id": "t127",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -1835,20 +1835,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t129",
       "gewerk": "g19",
-      "title": "HELFER HypeIT",
+      "title": "HELFER NetzIT",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
@@ -1861,33 +1861,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · 60 to Kran",
+      "notes": "Hebe Hof · 60 to Kran",
       "estimated": false
     },
     {
       "id": "t131",
       "gewerk": "g19",
-      "title": "CLIMBER stageco",
+      "title": "CLIMBER rohrbau",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Climber",
+      "notes": "42HandsXL · 10 Climber",
       "estimated": false
     },
     {
       "id": "t132",
       "gewerk": "g19",
-      "title": "STEELHANDS stageco",
+      "title": "STEELHANDS rohrbau",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Steelhands",
+      "notes": "42HandsXL · 10 Steelhands",
       "estimated": false
     },
     {
@@ -1900,7 +1900,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -1939,46 +1939,46 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trafö / Mateco · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebix / Liftra · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
       "id": "t137",
       "gewerk": "g19",
-      "title": "HELFER eps",
+      "title": "HELFER zbs",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 8 Helfer",
+      "notes": "42HandsXL · 8 Helfer",
       "estimated": false
     },
     {
       "id": "t138",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T12:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Fahrer",
+      "notes": "42HandsXL · 2 Fahrer",
       "estimated": false
     },
     {
       "id": "t139",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-27T08:00",
       "end": "2026-08-27T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -1991,7 +1991,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "EPS",
+      "notes": "ZBS",
       "estimated": false
     },
     {
@@ -2004,7 +2004,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Movetos",
+      "notes": "Kamvia",
       "estimated": false
     },
     {
@@ -2017,33 +2017,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
       "id": "t143",
       "gewerk": "g19",
-      "title": "HELFER tse",
+      "title": "HELFER lvm",
       "start": "2026-08-27T12:00",
       "end": "2026-08-27T20:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 12 Helfer",
+      "notes": "42HandsXL · 12 Helfer",
       "estimated": false
     },
     {
       "id": "t144",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER tse",
+      "title": "STAPLERFAHRER lvm",
       "start": "2026-08-27T12:00",
       "end": "2026-08-27T20:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Fahrer",
+      "notes": "42HandsXL · 2 Fahrer",
       "estimated": false
     },
     {
@@ -2056,7 +2056,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "RDB",
+      "notes": "VGL",
       "estimated": false
     },
     {
@@ -2069,7 +2069,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "AvS / TÜV",
+      "notes": "PvL / TÜV",
       "estimated": false
     },
     {
@@ -2082,20 +2082,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity",
+      "notes": "Dreiklee",
       "estimated": false
     },
     {
       "id": "t148",
       "gewerk": "g19",
-      "title": "HELFER complete audio",
+      "title": "HELFER voller klang",
       "start": "2026-08-27T13:00",
       "end": "2026-08-27T20:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 18 Helfer",
+      "notes": "42HandsXL · 1 CC + 18 Helfer",
       "estimated": false
     },
     {
@@ -2108,7 +2108,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2121,7 +2121,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2134,7 +2134,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2147,7 +2147,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2160,7 +2160,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2173,7 +2173,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -2186,33 +2186,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
       "id": "t156",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER eps",
+      "title": "STAPLERFAHRER zbs",
       "start": "2026-08-28T08:00",
       "end": "2026-08-28T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t157",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-28T08:00",
       "end": "2026-08-28T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -2238,20 +2238,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 4 Helfer",
+      "notes": "42HandsXL · Andreas + 4 Helfer",
       "estimated": false
     },
     {
       "id": "t160",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-28T08:00",
       "end": "2026-08-28T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -2264,7 +2264,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
@@ -2277,7 +2277,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -2309,14 +2309,14 @@
     {
       "id": "t165",
       "gewerk": "g19",
-      "title": "CATERING RUNNER morsh",
+      "title": "CATERING RUNNER kelle",
       "start": "2026-08-28T08:00",
       "end": "2026-08-28T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer mit Cargo Van",
+      "notes": "42HandsXL · 1 Fahrer mit Cargo Van",
       "estimated": false
     },
     {
@@ -2329,20 +2329,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Fahrer",
+      "notes": "42HandsXL · 2 Fahrer",
       "estimated": false
     },
     {
       "id": "t167",
       "gewerk": "g19",
-      "title": "HELFER eps",
+      "title": "HELFER zbs",
       "start": "2026-08-28T08:00",
       "end": "2026-08-28T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -2355,7 +2355,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2368,7 +2368,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2381,7 +2381,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2407,7 +2407,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2420,7 +2420,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "EPS · Uhrzeit in V07 nicht angegeben",
+      "notes": "ZBS · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -2433,7 +2433,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "AvS / TSE · Uhrzeit in V07 nicht angegeben",
+      "notes": "PvL / LVM · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -2459,59 +2459,59 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ASB",
+      "notes": "SHD",
       "estimated": false
     },
     {
       "id": "t177",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER tse",
+      "title": "STAPLERFAHRER lvm",
       "start": "2026-08-28T09:00",
       "end": "2026-08-28T19:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Fahrer",
+      "notes": "42HandsXL · 2 Fahrer",
       "estimated": false
     },
     {
       "id": "t178",
       "gewerk": "g19",
-      "title": "HELFER tse",
+      "title": "HELFER lvm",
       "start": "2026-08-28T09:00",
       "end": "2026-08-28T19:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Helfer",
+      "notes": "42HandsXL · 6 Helfer",
       "estimated": false
     },
     {
       "id": "t179",
       "gewerk": "g19",
-      "title": "HELFER complete audio",
+      "title": "HELFER voller klang",
       "start": "2026-08-28T09:00",
       "end": "2026-08-28T19:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 8 Helfer",
+      "notes": "42HandsXL · 1 CC + 8 Helfer",
       "estimated": false
     },
     {
       "id": "t180",
       "gewerk": "g19",
-      "title": "TELESTAPLERFAHRER tse",
+      "title": "TELESTAPLERFAHRER lvm",
       "start": "2026-08-28T09:00",
       "end": "2026-08-28T19:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -2524,7 +2524,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "RDB",
+      "notes": "VGL",
       "estimated": false
     },
     {
@@ -2537,20 +2537,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
       "id": "t183",
       "gewerk": "g19",
-      "title": "SHOWCREW SIDO complete audio",
+      "title": "SHOWCREW KIMO voller klang",
       "start": "2026-08-28T16:00",
       "end": "2026-08-28T23:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 12 Helfer",
+      "notes": "42HandsXL · 1 CC + 12 Helfer",
       "estimated": false
     },
     {
@@ -2563,7 +2563,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "AvS / Behörden · Treffpunkt Besuchereinlass",
+      "notes": "PvL / Behörden · Treffpunkt Besuchereinlass",
       "estimated": false
     },
     {
@@ -2576,7 +2576,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2602,7 +2602,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -2615,7 +2615,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -2628,7 +2628,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -2641,7 +2641,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
@@ -2667,7 +2667,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -2699,14 +2699,14 @@
     {
       "id": "t195",
       "gewerk": "g19",
-      "title": "CATERING RUNNER morsh",
+      "title": "CATERING RUNNER kelle",
       "start": "2026-08-29T08:00",
       "end": "2026-08-29T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer mit Cargo Van",
+      "notes": "42HandsXL · 1 Fahrer mit Cargo Van",
       "estimated": false
     },
     {
@@ -2719,7 +2719,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2732,7 +2732,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2745,7 +2745,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -2758,7 +2758,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -2771,46 +2771,46 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t201",
       "gewerk": "g19",
-      "title": "SHOW CREW HELFER complete audio",
+      "title": "SHOW CREW HELFER voller klang",
       "start": "2026-08-29T08:00",
       "end": "2026-08-29T23:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Helfer",
+      "notes": "42HandsXL · 6 Helfer",
       "estimated": false
     },
     {
       "id": "t202",
       "gewerk": "g19",
-      "title": "SHOW CREW STAPLER complete audio",
+      "title": "SHOW CREW STAPLER voller klang",
       "start": "2026-08-29T08:00",
       "end": "2026-08-30T02:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t203",
       "gewerk": "g19",
-      "title": "SHOW CREW SIDO",
+      "title": "SHOW CREW KIMO",
       "start": "2026-08-29T08:00",
       "end": "2026-08-29T13:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 12 Helfer",
+      "notes": "42HandsXL · 1 CC + 12 Helfer",
       "estimated": false
     },
     {
@@ -2823,7 +2823,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "RDB",
+      "notes": "VGL",
       "estimated": false
     },
     {
@@ -2855,14 +2855,14 @@
     {
       "id": "t207",
       "gewerk": "g19",
-      "title": "CATERING ASSISTANT 1314Productions",
+      "title": "CATERING ASSISTANT 2729Produktion",
       "start": "2026-08-29T10:00",
       "end": "2026-08-29T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Catering Helfer",
+      "notes": "42HandsXL · 1 Catering Helfer",
       "estimated": false
     },
     {
@@ -2875,7 +2875,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity",
+      "notes": "Dreiklee",
       "estimated": false
     },
     {
@@ -2888,7 +2888,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -2901,7 +2901,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Team Red / BVB",
+      "notes": "Team Blau / SVH",
       "estimated": false
     },
     {
@@ -2927,7 +2927,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -2940,7 +2940,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "AvS / Trinity",
+      "notes": "PvL / Dreiklee",
       "estimated": false
     },
     {
@@ -2953,7 +2953,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST / UG",
+      "notes": "WACH / HV",
       "estimated": false
     },
     {
@@ -2966,7 +2966,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Feuerfest",
+      "notes": "Löschwerk",
       "estimated": false
     },
     {
@@ -2979,7 +2979,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ASB",
+      "notes": "SHD",
       "estimated": false
     },
     {
@@ -3005,7 +3005,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3018,7 +3018,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3044,33 +3044,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
       "id": "t222",
       "gewerk": "g19",
-      "title": "SHOW CREW SIDO",
+      "title": "SHOW CREW KIMO",
       "start": "2026-08-29T18:00",
       "end": "2026-08-30T02:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 10 Helfer",
+      "notes": "42HandsXL · 1 CC + 10 Helfer",
       "estimated": false
     },
     {
       "id": "t223",
       "gewerk": "g19",
-      "title": "KAMERA SIDO",
+      "title": "KAMERA KIMO",
       "start": "2026-08-29T18:00",
       "end": "2026-08-29T23:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE · 2 Kameraleute",
+      "notes": "LVM · 2 Kameraleute",
       "estimated": false
     },
     {
@@ -3083,20 +3083,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Spotfahrer, call auf deutsch",
+      "notes": "42HandsXL · 6 Spotfahrer, call auf deutsch",
       "estimated": false
     },
     {
       "id": "t225",
       "gewerk": "g19",
-      "title": "ABBAU SIDO",
+      "title": "ABBAU KIMO",
       "start": "2026-08-29T22:00",
       "end": "2026-08-30T02:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Helfer (zusätzlich)",
+      "notes": "42HandsXL · 6 Helfer (zusätzlich)",
       "estimated": false
     },
     {
@@ -3109,7 +3109,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
@@ -3122,7 +3122,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -3135,7 +3135,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -3148,7 +3148,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -3161,7 +3161,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
@@ -3187,7 +3187,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3219,14 +3219,14 @@
     {
       "id": "t235",
       "gewerk": "g19",
-      "title": "CATERING RUNNER morsh",
+      "title": "CATERING RUNNER kelle",
       "start": "2026-08-30T08:00",
       "end": "2026-08-30T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer mit Cargo Van",
+      "notes": "42HandsXL · 1 Fahrer mit Cargo Van",
       "estimated": false
     },
     {
@@ -3239,7 +3239,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -3252,7 +3252,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -3265,7 +3265,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -3278,7 +3278,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -3291,7 +3291,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "RDB",
+      "notes": "VGL",
       "estimated": false
     },
     {
@@ -3317,7 +3317,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Helfer",
+      "notes": "42HandsXL · 6 Helfer",
       "estimated": false
     },
     {
@@ -3330,7 +3330,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -3349,14 +3349,14 @@
     {
       "id": "t245",
       "gewerk": "g19",
-      "title": "CATERING ASSISTANT 1314Productions",
+      "title": "CATERING ASSISTANT 2729Produktion",
       "start": "2026-08-30T10:00",
       "end": "2026-08-30T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Catering Helfer",
+      "notes": "42HandsXL · 1 Catering Helfer",
       "estimated": false
     },
     {
@@ -3369,7 +3369,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity",
+      "notes": "Dreiklee",
       "estimated": false
     },
     {
@@ -3382,7 +3382,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -3395,7 +3395,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Team Red / BVB",
+      "notes": "Team Blau / SVH",
       "estimated": false
     },
     {
@@ -3421,7 +3421,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -3434,7 +3434,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "AvS / Trinity",
+      "notes": "PvL / Dreiklee",
       "estimated": false
     },
     {
@@ -3447,7 +3447,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST / UG",
+      "notes": "WACH / HV",
       "estimated": false
     },
     {
@@ -3460,7 +3460,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Feuerfest",
+      "notes": "Löschwerk",
       "estimated": false
     },
     {
@@ -3473,7 +3473,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ASB",
+      "notes": "SHD",
       "estimated": false
     },
     {
@@ -3499,7 +3499,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3512,7 +3512,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3538,7 +3538,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -3551,72 +3551,72 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 6 Fahrer",
+      "notes": "42HandsXL · 6 Fahrer",
       "estimated": false
     },
     {
       "id": "t261",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-30T22:00",
       "end": "2026-08-31T04:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t262",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-30T22:00",
       "end": "2026-08-31T04:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t263",
       "gewerk": "g19",
-      "title": "HELFER tse",
+      "title": "HELFER lvm",
       "start": "2026-08-30T22:00",
       "end": "2026-08-31T04:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 12 Helfer",
+      "notes": "42HandsXL · 12 Helfer",
       "estimated": false
     },
     {
       "id": "t264",
       "gewerk": "g19",
-      "title": "HELFER complete audio",
+      "title": "HELFER voller klang",
       "start": "2026-08-30T22:00",
       "end": "2026-08-31T04:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 CC + 18 Helfer",
+      "notes": "42HandsXL · 1 CC + 18 Helfer",
       "estimated": false
     },
     {
       "id": "t265",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER tse",
+      "title": "STAPLERFAHRER lvm",
       "start": "2026-08-30T22:00",
       "end": "2026-08-31T04:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Fahrer",
+      "notes": "42HandsXL · 2 Fahrer",
       "estimated": false
     },
     {
@@ -3642,7 +3642,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -3655,7 +3655,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics · Abbaubegleitung",
+      "notes": "Medizentro · Abbaubegleitung",
       "estimated": false
     },
     {
@@ -3668,7 +3668,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -3681,7 +3681,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Complete Audio",
+      "notes": "Voller Klang",
       "estimated": false
     },
     {
@@ -3694,7 +3694,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -3707,7 +3707,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "TSE",
+      "notes": "LVM",
       "estimated": false
     },
     {
@@ -3720,7 +3720,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BigRig",
+      "notes": "TragRig",
       "estimated": false
     },
     {
@@ -3733,7 +3733,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity",
+      "notes": "Dreiklee",
       "estimated": false
     },
     {
@@ -3746,7 +3746,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3759,33 +3759,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t277",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER eps",
+      "title": "STAPLERFAHRER zbs",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t278",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -3804,14 +3804,14 @@
     {
       "id": "t280",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -3824,72 +3824,72 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t282",
       "gewerk": "g19",
-      "title": "HELFER HypeIT",
+      "title": "HELFER NetzIT",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 2 Helfer",
+      "notes": "42HandsXL · 2 Helfer",
       "estimated": false
     },
     {
       "id": "t283",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 3 Fahrer",
+      "notes": "42HandsXL · 3 Fahrer",
       "estimated": false
     },
     {
       "id": "t284",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER HypeIT",
+      "title": "STAPLERFAHRER NetzIT",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t285",
       "gewerk": "g19",
-      "title": "CLIMBER stageco",
+      "title": "CLIMBER rohrbau",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Climber",
+      "notes": "42HandsXL · 10 Climber",
       "estimated": false
     },
     {
       "id": "t286",
       "gewerk": "g19",
-      "title": "STEELHANDS stageco",
+      "title": "STEELHANDS rohrbau",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Steelhands",
+      "notes": "42HandsXL · 10 Steelhands",
       "estimated": false
     },
     {
@@ -3902,33 +3902,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 6 Helfer",
+      "notes": "42HandsXL · Andreas + 6 Helfer",
       "estimated": false
     },
     {
       "id": "t288",
       "gewerk": "g19",
-      "title": "CATERING RUNNER morsh",
+      "title": "CATERING RUNNER kelle",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer mit Cargo Van",
+      "notes": "42HandsXL · 1 Fahrer mit Cargo Van",
       "estimated": false
     },
     {
       "id": "t289",
       "gewerk": "g19",
-      "title": "HELFER eps",
+      "title": "HELFER zbs",
       "start": "2026-08-31T08:00",
       "end": "2026-08-31T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Helfer",
+      "notes": "42HandsXL · 10 Helfer",
       "estimated": false
     },
     {
@@ -3941,7 +3941,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -3954,7 +3954,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo · Tag 1 von 2",
+      "notes": "RohrBau · Tag 1 von 2",
       "estimated": false
     },
     {
@@ -3967,7 +3967,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "EPS",
+      "notes": "ZBS",
       "estimated": false
     },
     {
@@ -3980,7 +3980,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity",
+      "notes": "Dreiklee",
       "estimated": false
     },
     {
@@ -3993,7 +3993,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Movetos",
+      "notes": "Kamvia",
       "estimated": false
     },
     {
@@ -4045,7 +4045,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen",
+      "notes": "Häuschen",
       "estimated": false
     },
     {
@@ -4071,20 +4071,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · 60 to Kran",
+      "notes": "Hebe Hof · 60 to Kran",
       "estimated": false
     },
     {
       "id": "t301",
       "gewerk": "g16",
-      "title": "Rücklieferung Schiri-Hochstuhl TC Blau-Weiß",
+      "title": "Rücklieferung Schiri-Hochstuhl TC Rot-Gold",
       "start": "2026-08-31T10:00",
       "end": "2026-08-31T15:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1x Patrick mit Sprinter",
+      "notes": "42HandsXL · 1x Florian mit Sprinter",
       "estimated": false
     },
     {
@@ -4097,7 +4097,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -4110,7 +4110,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 3x Duo Anlage (Trinity, Channel, Security), 4x Solocontainer (Booking, Channel, Artist Hospitality, Dressing Rooms), 1x Lagercontainer (Reinigung), 1x WC Container (Produktion), alle Kabinen",
+      "notes": "Häuschen · 3x Duo Anlage (Dreiklee, Kanalux, Security), 4x Solocontainer (Booking, Kanalux, Artist Hospitality, Dressing Rooms), 1x Lagercontainer (Reinigung), 1x WC Container (Produktion), alle Kabinen",
       "estimated": false
     },
     {
@@ -4123,7 +4123,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -4136,7 +4136,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -4149,33 +4149,33 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
       "id": "t307",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER eps",
+      "title": "STAPLERFAHRER zbs",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
       "id": "t308",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER mobile energy",
+      "title": "STAPLERFAHRER wander strom",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer",
+      "notes": "42HandsXL · 1 Fahrer",
       "estimated": false
     },
     {
@@ -4201,20 +4201,20 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 4 Helfer",
+      "notes": "42HandsXL · Andreas + 4 Helfer",
       "estimated": false
     },
     {
       "id": "t311",
       "gewerk": "g19",
-      "title": "HELFER mobile energy",
+      "title": "HELFER wander strom",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -4227,59 +4227,59 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
       "id": "t313",
       "gewerk": "g19",
-      "title": "STAPLERFAHRER stageco",
+      "title": "STAPLERFAHRER rohrbau",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 3 Fahrer",
+      "notes": "42HandsXL · 3 Fahrer",
       "estimated": false
     },
     {
       "id": "t314",
       "gewerk": "g19",
-      "title": "CLIMBER stageco",
+      "title": "CLIMBER rohrbau",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Climber",
+      "notes": "42HandsXL · 10 Climber",
       "estimated": false
     },
     {
       "id": "t315",
       "gewerk": "g19",
-      "title": "STEELHANDS stageco",
+      "title": "STEELHANDS rohrbau",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 10 Steelhands",
+      "notes": "42HandsXL · 10 Steelhands",
       "estimated": false
     },
     {
       "id": "t316",
       "gewerk": "g19",
-      "title": "HELFER eps",
+      "title": "HELFER zbs",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T16:00",
       "milestone": false,
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 4 Helfer",
+      "notes": "42HandsXL · 4 Helfer",
       "estimated": false
     },
     {
@@ -4292,7 +4292,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trinity F&B",
+      "notes": "Dreiklee F&B",
       "estimated": false
     },
     {
@@ -4305,13 +4305,13 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "StageCo · Tag 2 von 2",
+      "notes": "RohrBau · Tag 2 von 2",
       "estimated": false
     },
     {
       "id": "t319",
       "gewerk": "g11",
-      "title": "Abbau Zelte Einlass, BEST / UG Aufenthalt, Artist",
+      "title": "Abbau Zelte Einlass, WACH / HV Aufenthalt, Artist",
       "start": "2026-09-01T08:00",
       "end": "2026-09-01T18:00",
       "milestone": false,
@@ -4331,7 +4331,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -4344,7 +4344,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 3x WC Container (Artist, 2x VIP), 1x Maxi Dusche (Artist), 2x Kassencontainer",
+      "notes": "Häuschen · 3x WC Container (Artist, 2x VIP), 1x Maxi Dusche (Artist), 2x Kassencontainer",
       "estimated": false
     },
     {
@@ -4383,7 +4383,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Morsh",
+      "notes": "Kelle",
       "estimated": false
     },
     {
@@ -4396,7 +4396,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Site / Morsh",
+      "notes": "Site / Kelle",
       "estimated": false
     },
     {
@@ -4409,7 +4409,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST",
+      "notes": "WACH",
       "estimated": false
     },
     {
@@ -4422,7 +4422,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobi Hub · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebe Hof · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -4435,7 +4435,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · Michael + 2 Helfer",
+      "notes": "42HandsXL · Andreas + 2 Helfer",
       "estimated": false
     },
     {
@@ -4448,7 +4448,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "36StageXL · 1 Fahrer (auch Tele)",
+      "notes": "42HandsXL · 1 Fahrer (auch Tele)",
       "estimated": false
     },
     {
@@ -4474,7 +4474,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Pandemedics",
+      "notes": "Medizentro",
       "estimated": false
     },
     {
@@ -4487,7 +4487,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trafö / Mateco · Uhrzeit in V07 nicht angegeben",
+      "notes": "Hebix / Liftra · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -4500,7 +4500,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Mobile Energy",
+      "notes": "Wander Strom",
       "estimated": false
     },
     {
@@ -4552,7 +4552,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "BEST · Uhrzeit in V07 nicht angegeben",
+      "notes": "WACH · Uhrzeit in V07 nicht angegeben",
       "estimated": true
     },
     {
@@ -4617,7 +4617,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "EPS",
+      "notes": "ZBS",
       "estimated": false
     },
     {
@@ -4630,7 +4630,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 1x Trio Anlage (Spindler), 2x Duo Anlage (Sido/MJ, Savas/Samy), 3x Solocontainer (Office Sido, 2x Büro), 1x Lagercontainer (Site), 2x WC Container (Produktion, Stage), 1x Maxi WC Container (Artist)",
+      "notes": "Häuschen · 1x Trio Anlage (Kessner), 2x Duo Anlage (Kimo/NB, Brandt/Fino), 3x Solocontainer (Office Kimo, 2x Büro), 1x Lagercontainer (Site), 2x WC Container (Produktion, Stage), 1x Maxi WC Container (Artist)",
       "estimated": false
     },
     {
@@ -4669,7 +4669,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Trafö",
+      "notes": "Hebix",
       "estimated": false
     },
     {
@@ -4682,7 +4682,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ALBA",
+      "notes": "TONA",
       "estimated": false
     },
     {
@@ -4695,7 +4695,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "ALBA",
+      "notes": "TONA",
       "estimated": false
     },
     {
@@ -4708,7 +4708,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -4721,7 +4721,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -4734,7 +4734,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Carsten Langenfeld",
+      "notes": "Holger Wiesenthal",
       "estimated": false
     },
     {
@@ -4747,7 +4747,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Wölkchen · 1x Duo Anlage (AvS), 6x Solocontainer (STM, Stageco, Dienstleister, stagecrew, IT, ME) · schließende Klammer in V07 nicht gedruckt",
+      "notes": "Häuschen · 1x Duo Anlage (PvL), 6x Solocontainer (KTW, RohrBau, Dienstleister, bühnenteam, IT, WS) · schließende Klammer in V07 nicht gedruckt",
       "estimated": false
     },
     {
@@ -4771,7 +4771,7 @@
     {
       "id": "ro1",
       "gewerk": "b0",
-      "title": "CREUTZFELD & JAKOB",
+      "title": "GRUBENLICHT & FALK",
       "start": "2026-08-29T14:00",
       "end": "2026-08-29T14:30",
       "milestone": false,
@@ -4807,7 +4807,7 @@
     {
       "id": "ro3",
       "gewerk": "b0",
-      "title": "OLLI BANJO",
+      "title": "TIMO WIMPEL",
       "start": "2026-08-29T14:40",
       "end": "2026-08-29T15:10",
       "milestone": false,
@@ -4843,7 +4843,7 @@
     {
       "id": "ro5",
       "gewerk": "b0",
-      "title": "CURSE",
+      "title": "PRISMA",
       "start": "2026-08-29T15:20",
       "end": "2026-08-29T15:55",
       "milestone": false,
@@ -4879,7 +4879,7 @@
     {
       "id": "ro7",
       "gewerk": "b0",
-      "title": "STIEBER TWINS & CORA E",
+      "title": "KESSLER ZWEI & LINA B",
       "start": "2026-08-29T16:05",
       "end": "2026-08-29T16:45",
       "milestone": false,
@@ -4915,7 +4915,7 @@
     {
       "id": "ro9",
       "gewerk": "b0",
-      "title": "TORCH FEAT. TONI L",
+      "title": "LUNTE FEAT. NICO R",
       "start": "2026-08-29T16:55",
       "end": "2026-08-29T17:35",
       "milestone": false,
@@ -4933,7 +4933,7 @@
     {
       "id": "ro10",
       "gewerk": "b0",
-      "title": "Changeover + FLYING STEPS",
+      "title": "Changeover + DREHER TRUPPE",
       "start": "2026-08-29T17:35",
       "end": "2026-08-29T17:50",
       "milestone": false,
@@ -4951,7 +4951,7 @@
     {
       "id": "ro11",
       "gewerk": "b0",
-      "title": "EKO FRESH",
+      "title": "MIKA FROST",
       "start": "2026-08-29T17:50",
       "end": "2026-08-29T18:30",
       "milestone": false,
@@ -4987,7 +4987,7 @@
     {
       "id": "ro13",
       "gewerk": "b0",
-      "title": "KOOL SAVAS",
+      "title": "JARO BRANDT",
       "start": "2026-08-29T19:00",
       "end": "2026-08-29T20:00",
       "milestone": false,
@@ -5023,7 +5023,7 @@
     {
       "id": "ro15",
       "gewerk": "b0",
-      "title": "SIDO",
+      "title": "KIMO",
       "start": "2026-08-29T20:40",
       "end": "2026-08-29T21:50",
       "milestone": false,
@@ -5077,7 +5077,7 @@
     {
       "id": "ro18",
       "gewerk": "b0",
-      "title": "CHEFKET",
+      "title": "MIRAKEL",
       "start": "2026-08-30T14:30",
       "end": "2026-08-30T15:00",
       "milestone": false,
@@ -5113,7 +5113,7 @@
     {
       "id": "ro20",
       "gewerk": "b0",
-      "title": "FÜNF STERNE DELUXE",
+      "title": "SECHS MONDE SPEZIAL",
       "start": "2026-08-30T15:10",
       "end": "2026-08-30T15:55",
       "milestone": false,
@@ -5149,7 +5149,7 @@
     {
       "id": "ro22",
       "gewerk": "b0",
-      "title": "MEGALOH",
+      "title": "TOLEMAR",
       "start": "2026-08-30T16:05",
       "end": "2026-08-30T16:45",
       "milestone": false,
@@ -5185,7 +5185,7 @@
     {
       "id": "ro24",
       "gewerk": "b0",
-      "title": "MASSIVE TÖNE",
+      "title": "DICHTE KLÄNGE",
       "start": "2026-08-30T17:00",
       "end": "2026-08-30T17:45",
       "milestone": false,
@@ -5221,7 +5221,7 @@
     {
       "id": "ro26",
       "gewerk": "b0",
-      "title": "AFROB & FERRIS MC",
+      "title": "ZARKO & HELLER MC",
       "start": "2026-08-30T18:00",
       "end": "2026-08-30T18:45",
       "milestone": false,
@@ -5257,7 +5257,7 @@
     {
       "id": "ro28",
       "gewerk": "b0",
-      "title": "SAMY DELUXE",
+      "title": "FINO GRANDE",
       "start": "2026-08-30T19:15",
       "end": "2026-08-30T20:15",
       "milestone": false,
@@ -5293,7 +5293,7 @@
     {
       "id": "ro30",
       "gewerk": "b0",
-      "title": "MAX HERRE & JOY DENALANE",
+      "title": "BEN FALKE & INA SOLBERG",
       "start": "2026-08-30T20:45",
       "end": "2026-08-30T21:45",
       "milestone": false,

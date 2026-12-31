@@ -1,10 +1,11 @@
 {
   "schema": 1,
-  "exported": "2026-07-15T22:16:33.007Z",
+  "exported": "2026-12-31T08:48:01.782Z",
   "app": "Bauzeitenplan",
+  "version": "1.2.0",
   "project": {
     "id": "amk-singleshow-2026",
-    "name": "AnnenMayKantereit — Outdoor Singleshow",
+    "name": "WinterMoosKapelle — Outdoor Singleshow",
     "venue": "Outdoor",
     "start": "2026-07-17T06:00",
     "end": "2026-07-18T03:00",
@@ -71,7 +72,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "am Dock · Bühne · Jens · BigRig\nEnde geschätzt: muss vor «C1 Motoren hängen» (endet 09:30) fertig sein",
+      "notes": "am Dock · Bühne · Olaf · TragRig\nEnde geschätzt: muss vor «C1 Motoren hängen» (endet 09:30) fertig sein",
       "estimated": true
     },
     {
@@ -84,7 +85,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Marco\nEnde geschätzt: im PDF keine Fertigstellung, kein Anhaltspunkt",
+      "notes": "Dario\nEnde geschätzt: im PDF keine Fertigstellung, kein Anhaltspunkt",
       "estimated": true
     },
     {
@@ -110,7 +111,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Jan-Hendrik / Martin / Hacki\nGewerk im Original leer — nach Rücksprache zugeordnet\nEnde geschätzt: «Aufbau LED Backwall» beginnt 09:00",
+      "notes": "Kai-Joachim / Stefan / Wolle\nGewerk im Original leer — nach Rücksprache zugeordnet\nEnde geschätzt: «Aufbau LED Backwall» beginnt 09:00",
       "estimated": true
     },
     {
@@ -123,7 +124,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "SL · Lolle\nEnde geschätzt: «verlegen schwarzer Teppich» endet 09:30",
+      "notes": "SL · Nelly\nEnde geschätzt: «verlegen schwarzer Teppich» endet 09:30",
       "estimated": true
     },
     {
@@ -175,7 +176,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "Bühne SL / SR · Jenny\nStart geschätzt (im PDF nur Fertigstellung 09:30)",
+      "notes": "Bühne SL / SR · Britt\nStart geschätzt (im PDF nur Fertigstellung 09:30)",
       "estimated": true
     },
     {
@@ -214,7 +215,7 @@
       "progress": 0,
       "status": "geplant",
       "crew": null,
-      "notes": "SL · Marco · Im PDF nur Fertigstellung 10:00 — als Zustand gelesen",
+      "notes": "SL · Dario · Im PDF nur Fertigstellung 10:00 — als Zustand gelesen",
       "estimated": false
     },
     {
