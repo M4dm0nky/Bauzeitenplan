@@ -33,6 +33,8 @@ export const SCHEMA_VERSION = 1;
 
 const K_INDEX = 'bzp_projects';
 const K_ACTIVE = 'bzp_active';
+const K_NUTZER = 'bzp_kopie_nutzer';   // Konto, dem die Server-Kopien gehören
+const K_CHEF = (id) => 'bzp_ck_' + id;   // Chef-Kopie je Plan (app.js)
 const K_PLAN = (id) => 'bzp_p_' + id;
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -314,6 +316,19 @@ export function createRepo(storage) {
      *  aus der Fassung ohne Server: der gehört dem Nutzer und wird nie ungefragt gelöscht. */
     listServer() { return this.list().filter(istServerKopie); },
     listAlt() { return this.list().filter((x) => !istServerKopie(x)); },
+
+    /** Wem gehören die Server-Kopien in diesem Browser? '' = noch nicht gemerkt. */
+    kopienNutzer() { return lies(storage, K_NUTZER) || ''; },
+
+    /** Anmeldung auf einem geteilten Rechner: ein anderer Nutzer als bisher nimmt die Server-Kopien samt Chef-Kopie
+     *  (`bzp_ck_`) des vorigen weg. Die Warteschlange `bzp_q_` bleibt (ungesendete Änderungen des Chefs), alte lokale
+     *  Pläne auch. Ohne bisherigen Eintrag wird nur gemerkt: beim Update bleibt die Offline-Kopie stehen. Wirft nie. */
+    kopienFuer(userId) {
+      const bisher = this.kopienNutzer();
+      if (!userId || bisher === userId) return;
+      if (bisher) for (const x of this.listServer()) { this.remove(x.id); loesche(storage, K_CHEF(x.id)); }
+      try { storage.setItem(K_NUTZER, userId); } catch { /* Speicher gesperrt */ }
+    },
 
     save(plan, { remoteSha, server } = {}) {
       const id = plan.project.id;

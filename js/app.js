@@ -158,10 +158,11 @@ async function frageAbgelaufen(n) {
     ],
   });
   abgelaufenFrage = false;
-  if (abgelaufenEntscheid(wahl) === 'kopie' && store) {
+  if (abgelaufenEntscheid(wahl) === 'kopie' && store && kopienMeine()) {
     if (!(chefIch() && !besitz)) repo.save(store.state, { server: true });      // (ein Chef-Tab ohne Besitz lässt die Kopie des Besitzers stehen) die ungesendeten Änderungen stehen im Store: in die lokale Kopie
     if (zeigeKopie('abgemeldet')) return;
   }
+  if (!kopienMeine()) schliesseServer();   // inzwischen ist ein anderer angemeldet: ohne Browser-Rückfrage hier weg (die Chef-Schlange bleibt gespeichert)
   zuLoginLaeuft = true;
   tabPlanLoesche();
   location.replace(loginSeite());
@@ -172,7 +173,13 @@ const keinServer = (r) => !!(r && (r.offline || r.limit));
 // Offline-Kopie und Live-Monitor kennen nur Kopien von SERVER-Plänen; ein alter lokaler Plan (aus der Fassung ohne Server) zählt nie.
 const kopieId = () => { const k = repo.listServer(); const a = repo.getActive(); return (k.find((x) => x.id === a) || k[0])?.id; };
 const kopieDa = () => { const id = kopieId(); return !!(id && repo.load(id)); };
+// Konto dieses Tabs. Meldet sich in einem anderen Tab jemand anderes an, gehören die lokalen Kopien ihm: dieser Tab
+// schreibt dann keine mehr und räumt auch keine weg (ein spätes Aufräumen nähme sonst dem anderen die Kopie).
+let tabNutzer = '';
+const kopienMeine = () => { const n = repo.kopienNutzer(); return !n || n === tabNutzer; };
 async function boot() {
+  tabNutzer = meineId();
+  repo.kopienFuer(tabNutzer);
   if (!pb.istAngemeldet) { zuLogin(); return; }
   const live = lsLies('bzp_live') === '1';
   const leer = new URLSearchParams(location.search).get('plan') === 'leer';
@@ -1301,7 +1308,7 @@ let kopieTimer = null, kopieGemeldet = false, kopieAus = false;
 function kopieSpaeter() { clearTimeout(kopieTimer); kopieTimer = setTimeout(kopieSchreiben, 800); }
 function kopieSchreiben() {
   clearTimeout(kopieTimer); kopieTimer = null;
-  if (!store || !server || kopieAus) return;
+  if (!store || !server || kopieAus || !kopienMeine()) return;
   // Ein Tab ohne Besitz schreibt die Kopie nicht, solange ein Chef-Modus läuft oder eine Schlange gespeichert ist: Inhalt und
   // `bis`/`stand` (Besitzer) gehören zusammen, sonst fehlen der Kopie Einträge, die `bis` schon verspricht.
   if (!besitz && (chefIch() || lsLies(QUEUE_KEY + store.state.project.id))) return;
@@ -2502,7 +2509,7 @@ function main() {
   pb.on('abgemeldet', (e) => {
     // Manuelles Abmelden räumt die lokalen Kopien der SERVER-Pläne weg (geteilter Rechner); abgelaufen (401) lässt sie stehen.
     // Alte lokale Pläne (nie auf dem Server) bleiben: sonst gingen sie still verloren.
-    if (e?.grund === 'manuell') { kopieAus = true; for (const x of repo.listServer()) repo.remove(x.id); }
+    if (e?.grund === 'manuell') { kopieAus = true; if (kopienMeine()) for (const x of repo.listServer()) repo.remove(x.id); }
     zuLogin(e?.grund);
   });
   // PocketBase schließt die Realtime-Verbindung nach 300 s Ruhe (gemessen, 0.40.6); der Browser baut sie nach

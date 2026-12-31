@@ -12,6 +12,7 @@
 // und seriesRows (schedule.js), ticksFor/fmtDay (timeaxis.js), palette.js.
 
 import { createRepo } from './persistence.js';
+import { AUTH_KEY } from './pb.js';
 import { tagesScheiben, naechsterTag, seriesRows, toMin, toDate, ohneTermin } from './schedule.js';
 import { ticksFor, fmtDay, planSpanne } from './timeaxis.js';
 import { gewerkVar, gewerkTexture } from './palette.js';
@@ -85,10 +86,22 @@ let PLAN = null;
 // Beide teilen sich Tagesauswahl und Blattformat, sonst nichts.
 const wahl = { ebene: 'bau', abschnitt: 'alle', gewerke: new Set(), von: null, bis: null, fenster: null, autoFenster: true };
 
+// Geteilter Rechner: die Kopie zeigt das Blatt nur dem angemeldeten Konto, dem sie gehört, oder dem Live-Monitor
+// (der auch nach abgelaufener Anmeldung weiterläuft). Kein Netzaufruf: Drucken geht offline.
+function darfKopie(repo) {
+  try {
+    if (localStorage.getItem('bzp_live') === '1') return true;
+    const id = JSON.parse(localStorage.getItem(AUTH_KEY))?.record?.id;
+    const n = repo.kopienNutzer();
+    return !!id && (!n || n === id);
+  } catch (e) { return false; }
+}
+
 async function ladePlan() {
   const repo = createRepo(window.localStorage);
   // Nur Kopien von Server-Plänen: ein alter lokaler Plan (nie auf dem Server) ist kein Druckstand.
   const liste = repo.listServer();
+  if (liste.length && !darfKopie(repo)) throw new Error('Bitte zuerst in der App anmelden.');
   const aktiv = repo.getActive();
   const pl = aktiv && liste.some((x) => x.id === aktiv) && repo.load(aktiv);
   if (pl) return pl;

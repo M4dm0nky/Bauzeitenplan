@@ -843,5 +843,58 @@ test('migrate: `crew` als Text ergibt eine Zahl', () => {
   assert.deepEqual(res.map((z) => [z.rid, z.n]), [['crew', 1]]);
 });
 
+console.log('\nPlankopien je Nutzer (geteilter Rechner)');
+// Zwei Server-Kopien samt Chef-Kopie und Warteschlange, dazu ein alter lokaler Plan.
+const kopienBestand = () => {
+  const s = fakeStorage();
+  const r = createRepo(s);
+  const mit = (id) => { const p = plan(id); p.project.id = id; return p; };
+  r.save(mit('s1'), { server: true }); r.save(mit('s2'), { server: true }); r.save(mit('alt'));
+  for (const id of ['s1', 's2']) { s.setItem('bzp_ck_' + id, '{}'); s.setItem('bzp_q_' + id, '{}'); }
+  return { s, r };
+};
+const ids = (r) => r.list().map((x) => x.id).sort();
+
+test('kopienFuer: erster Eintrag merkt nur den Nutzer', () => {
+  const { s, r } = kopienBestand();
+  r.kopienFuer('anna');
+  assert.equal(s.getItem('bzp_kopie_nutzer'), 'anna');
+  assert.equal(r.kopienNutzer(), 'anna');
+  assert.deepEqual(ids(r), ['alt', 's1', 's2']);
+});
+test('kopienFuer: gleicher Nutzer lässt alles stehen', () => {
+  const { s, r } = kopienBestand();
+  r.kopienFuer('anna'); r.kopienFuer('anna');
+  assert.deepEqual(ids(r), ['alt', 's1', 's2']);
+  assert.ok(s.getItem('bzp_ck_s1'));
+});
+test('kopienFuer: anderer Nutzer löscht Server-Kopien und Chef-Kopien, alter Plan und Warteschlange bleiben', () => {
+  const { s, r } = kopienBestand();
+  r.kopienFuer('anna'); r.kopienFuer('berta');
+  assert.deepEqual(ids(r), ['alt']);
+  assert.ok(r.load('alt'));
+  assert.equal(r.load('s1'), null);
+  assert.equal(s.getItem('bzp_ck_s1'), null);
+  assert.equal(s.getItem('bzp_ck_s2'), null);
+  assert.ok(s.getItem('bzp_q_s1') && s.getItem('bzp_q_s2'));
+  assert.equal(r.kopienNutzer(), 'berta');
+});
+test('kopienFuer: leere userId tut nichts', () => {
+  const { r } = kopienBestand();
+  r.kopienFuer('anna'); r.kopienFuer(''); r.kopienFuer(undefined);
+  assert.equal(r.kopienNutzer(), 'anna');
+  assert.deepEqual(ids(r), ['alt', 's1', 's2']);
+});
+test('kopienFuer: ein werfender Speicher wirft nicht', () => {
+  const boese = () => { throw new Error('gesperrt'); };
+  const r = createRepo({ getItem: boese, setItem: boese, removeItem: boese });
+  r.kopienFuer('anna');
+  assert.equal(r.kopienNutzer(), '');
+  const { s } = kopienBestand();
+  s.setItem('bzp_kopie_nutzer', 'anna');
+  const nurLesen = createRepo({ ...s, setItem: boese, removeItem: boese });
+  nurLesen.kopienFuer('berta');
+});
+
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);
