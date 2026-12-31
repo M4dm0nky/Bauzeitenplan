@@ -2510,6 +2510,7 @@ function main() {
     // Manuelles Abmelden räumt die lokalen Kopien der SERVER-Pläne weg (geteilter Rechner); abgelaufen (401) lässt sie stehen.
     // Alte lokale Pläne (nie auf dem Server) bleiben: sonst gingen sie still verloren.
     if (e?.grund === 'manuell') { kopieAus = true; if (kopienMeine()) for (const x of repo.listServer()) repo.remove(x.id); }
+    if (!kopienMeine()) schliesseServer();   // ein anderer ist angemeldet: ohne Browser-Rückfrage weg, sonst bliebe dieser Plan für ihn stehen
     zuLogin(e?.grund);
   });
   // PocketBase schließt die Realtime-Verbindung nach 300 s Ruhe (gemessen, 0.40.6); der Browser baut sie nach

@@ -562,7 +562,7 @@ Spec: `docs/superpowers/specs/2026-11-23-online-mehrbenutzer-design.md` (freigeg
 - **Mails im Batch:** Die App lädt einzeln ein. Wer Einladungen per API im Batch anlegt, verschickt die Mail schon vor dem Ende der Transaktion; scheitert der Batch danach, ist der Link tot. Hingenommen.
 - **Migration 7 löscht offene Einladungen** statt sie zu übernehmen: Ihre Links sind den Einladenden schon bekannt.
 - **Plankopien gehören dem Konto** (`bzp_kopie_nutzer`). Dasselbe Konto findet seine Kopie nach abgelaufener Anmeldung wieder, ein anderes löscht sie. Beim ersten Start nach dem Update wird das Konto nur gemerkt, damit kein Chef seine Offline-Kopie verliert.
-- **Die Chef-Warteschlange `bzp_q_…` bleibt beim Kontowechsel stehen.** Sonst ginge Arbeit still verloren, nur weil sich jemand anderes anmeldet. Verworfen wird sie erst, wenn das andere Konto denselben Plan öffnet. Preis: Bis dahin sind diese Änderungen im Speicher des Browsers lesbar.
+- **Die Chef-Warteschlange `bzp_q_…` bleibt beim Kontowechsel stehen.** Sonst ginge Arbeit still verloren, nur weil sich jemand anderes anmeldet. Verworfen wird sie erst, wenn das andere Konto denselben Plan öffnet. Preis: Bis dahin sind diese Änderungen im Speicher des Browsers lesbar. Zweiter Preis: Ohne die Kopie baut «Als Datei sichern» (fremde Sperre nach dem Kontowechsel) auf dem Serverstand auf; Änderungen, die dort nicht mehr passen, fehlen in der Datei.
 - **Nur erfundene Namen im Repo.** Es ist öffentlich. Die Git-Historie enthält die alten Namen weiter (Entscheidung des Nutzers).
 
 ## Chef-Modus (Issue #15, offline weiterarbeiten)

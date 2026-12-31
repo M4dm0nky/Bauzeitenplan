@@ -827,6 +827,27 @@ async function KOPIEN({ pb, base, browser }) {
       await warte(800);
       ok((await zustand(page)).kopie, 'spätes Aufräumen im Tab von A lässt die Kopie von B stehen');
     }
+    // 5b) Offener Tab von A mit Ungesendetem, B meldet sich an: keine Browser-Rückfrage, die A's Plan stehen ließe
+    {
+      const { ctx, page } = await neu();
+      await ctx.addInitScript(() => { const f = window.fetch.bind(window); window.fetch = (u, o) => (window.__haengt && String(u && u.url || u).includes('/api/batch') ? new Promise(() => {}) : f(u, o)); });
+      await kopieBis(page);
+      const X = await page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input'))[2].dataset.id);
+      await warte(1200);
+      const fragen = [];
+      page.on('dialog', (d) => { fragen.push(d.type()); d.dismiss().catch(() => {}); });
+      await page.evaluate(() => { window.__haengt = true; });
+      await titelSetzen(page, X, 'A: hängt');
+      await warte(800);
+      ok(await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }), 'Ausgangslage: Tab von A hat Ungesendetes (Rückfrage wäre aktiv)');
+      await page.evaluate(([b, v]) => {
+        localStorage.setItem('bzp_kopie_nutzer', b);
+        localStorage.setItem('bzp_auth', v);
+        window.dispatchEvent(new StorageEvent('storage', { key: 'bzp_auth' }));
+      }, [fremd.id, JSON.stringify({ token: fremdAuth.token, record: fremdAuth.record })]).catch(() => {});
+      const weg = await page.waitForURL(/login\.html/, { timeout: 8000 }).then(() => true, () => false);
+      ok(weg && !fragen.length, 'offener Tab von A mit Ungesendetem: weg ohne Rückfrage, sobald B angemeldet ist', JSON.stringify(fragen));
+    }
     // 6) Chef-Schlange überlebt A → B → A und wird danach gesendet
     {
       const { ctx, page } = await neu();
