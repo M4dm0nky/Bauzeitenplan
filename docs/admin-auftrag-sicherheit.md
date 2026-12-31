@@ -5,6 +5,19 @@ auf LIVE. Die neue App liefern wir erst danach aus. Die bisherige App läuft mit
 Auffälligkeit bis zum App-Update: Auf LIVE meldet der Einladungsdialog «Unerwartete Antwort des Servers.», obwohl die
 Einladungsmail verschickt ist.
 
+## Freigabe für LIVE (31.12.2026)
+
+**Antwort von Marco auf deine Rückmeldung von 12:01 Uhr: LIVE ist freigegeben.** Danke, TEST passt.
+
+1. **Dateien:** dieselben drei wie auf TEST, Prüfsummen unten unverändert. Ablauf und Sicherung wie auf TEST.
+2. **App:** 1.3.0 ist auf `callboard.nyxlightwork.de` bereits ausgeliefert (Branch `live`, `17b4226`), anders als unten
+   beschrieben also vor dem Server. Sie läuft auch mit dem alten Server. Der Hinweis auf «Unerwartete Antwort des
+   Servers.» entfällt damit, außer in Tabs, die noch die alte App geladen haben.
+3. **Vor dem Neustart bitte noch einmal zählen:** offene Einladungen und ungültige Bedarfswerte. Sind es nicht mehr
+   0 / 0, bitte erst Bescheid geben.
+4. **Konten auf LIVE:** Erwartet sind zwei, ein Superadmin und eine Projektleitung. Weitere oder fehlende bitte melden,
+   nichts löschen. Das Repo ist öffentlich: bitte keine Namen oder Mailadressen in die Rückmeldung.
+
 ## Was sich ändert
 
 - **Vorgänge:** Der Server nimmt im Bedarf (`daten.res`) nur noch positive ganze Zahlen als Anzahl an, sonst HTTP 400.
