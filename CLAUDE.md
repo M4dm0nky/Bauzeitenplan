@@ -29,7 +29,7 @@ node tools/verify-mehrbenutzer.mjs  # Anmeldung, Rollen, Realtime, Offline, Mitg
 
 ## Deploy und Version
 
-**Test:** `git push origin main` → GitHub Pages (~1 Min.). **Live:** `git push origin live` → Coolify baut das `Dockerfile` (nginx); Migrationen/Hooks spielt nur der Admin ein (`docs/admin-auftrag-online-phase2.md`, `docs/admin-auftrag-sicherheit.md`).
+**Test:** `git push origin main` → GitHub Pages (~1 Min.). **Live:** `git push origin live` → Coolify baut das `Dockerfile` (nginx); Migrationen/Hooks spielt nur der Admin ein (`docs/admin-auftrag-*.md`).
 
 Danach prüfen: `node tools/verify-browser.mjs --base <url>` (nur Anmeldeseite + Weiterleitung), `node tools/verify-pb-regeln.mjs --gegen <api-url>`.
 
