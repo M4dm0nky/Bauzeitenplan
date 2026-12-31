@@ -1,5 +1,5 @@
 // Mehrbenutzer-Prüfung im echten Browser (Firefox) gegen eine lokale PocketBase.
-//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|NEU_LADEN|DAUERHAFT_5XX|CHEF_ONLINE|CHEF_OFFLINE|CHEF_BASIS|CHEF_TABS]
+//   node tools/verify-mehrbenutzer.mjs [--nur ANMELDUNG|ZWEI_NUTZER|IMPORT|OFFLINE|MONITOR|MONITOR_ABGELAUFEN|ABMELDEN|KOPIEN|ALTE_PLAENE|MITGLIEDER|VERWALTUNG|FIXRUNDE|SAMMELVORGANG|UNDO_BEDARF|START_OFFLINE|ZWEI_TABS|NEU_LADEN|DAUERHAFT_5XX|CHEF_ONLINE|CHEF_OFFLINE|CHEF_BASIS|CHEF_TABS]
 // ANMELDUNG: login.html — falsches/richtiges Passwort, «Passwort vergessen», Einladung (neues Konto,
 // vorhandenes Konto, ungültig), Passwort zurücksetzen (Mail über einen kleinen lokalen SMTP-Empfänger).
 // Task 11 ergänzt weitere Abschnitte in ABSCHNITTE. Alle Passwörter entstehen zur Laufzeit.
@@ -649,7 +649,8 @@ async function MONITOR_ABGELAUFEN({ pb, base, browser }) {
   try {
     await planOeffnen(P.page, base, pb);
     await warte(1500);
-    const abgelaufen = () => P.page.evaluate(() => localStorage.setItem('bzp_auth', JSON.stringify({ token: 'abgelaufen.x.y', record: { id: 'x' } })));
+    const konto = await P.page.evaluate(() => JSON.parse(localStorage.getItem('bzp_auth')).record);
+    const abgelaufen = () => P.page.evaluate((r) => localStorage.setItem('bzp_auth', JSON.stringify({ token: 'abgelaufen.x.y', record: r })), konto);
     await abgelaufen();
     await P.page.goto(appUrl(base, pb));
     ok(await markeBis(P.page, '🔑 Anmeldung abgelaufen – lokale Kopie', 15000), 'Live-Monitor: «🔑 Anmeldung abgelaufen – lokale Kopie»', await markeText(P.page));
@@ -686,6 +687,198 @@ async function ABMELDEN({ pb, base, browser }) {
     ok((await kopien()).length === 0, 'manuelles Abmelden löscht die lokalen Kopien', (await kopien()).join(','));
     ok((await P.page.evaluate(() => localStorage.getItem('bzp_auth'))) === null, 'und das Token');
   } finally { await P.ctx.close().catch(() => {}); }
+}
+
+// ── KOPIEN: geteilter Rechner — nach abgelaufener Anmeldung sieht der nächste Nutzer keine Plankopien des vorigen ──
+// 401 = Token am Server ungültig (dieselbe Konto-id, wie in echt); «B meldet sich an» läuft über login.html.
+async function KOPIEN({ pb, base, browser }) {
+  console.log('— KOPIEN');
+  const PW = pw();
+  const planId = await planAnlegenFuer(pb, PW);
+  const KT = fixturePlan('klassentreffen-festival').project.name;
+  const fremd = await kontoAnlegen(pb, { email: 'fremd@bzp.test', name: 'Berta', passwort: PW });
+  const fremdAuth = await anmeldenRoh(pb.url, 'fremd@bzp.test', PW);
+  const ALT = fixturePlan('amk-singleshow');
+  const altId = ALT.project.id;
+  const api = encodeURIComponent(pb.url);
+  const loginUrl = (extra = '') => `${base}/login.html?api=${api}${extra}`;
+  const anmeldenForm = async (page, email) => {
+    await page.goto(loginUrl());
+    await page.fill('#a-email', email); await page.fill('#a-pw', PW);
+    await page.click('#f-anmelden button[type=submit]');
+    await page.waitForURL(/index\.html/, { timeout: 10000 });
+  };
+  const ablaufen = (page) => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('bzp_auth')); a.token = 'abgelaufen.x.y'; localStorage.setItem('bzp_auth', JSON.stringify(a)); });
+  const zustand = (page) => page.evaluate(([p, a]) => ({
+    kopie: localStorage.getItem('bzp_p_' + p) !== null, ck: localStorage.getItem('bzp_ck_' + p) !== null,
+    alt: localStorage.getItem('bzp_p_' + a) !== null, q: localStorage.getItem('bzp_q_' + p), auth: localStorage.getItem('bzp_auth'),
+  }), [planId, altId]);
+  const druck = async (page) => {
+    await page.goto(`${base}/print.html?api=${api}`);
+    await page.locator('#sheets .pr-sheet').first().waitFor({ timeout: 15000 });
+    return page.locator('body').innerText();
+  };
+  const altSeed = (ctx) => ctx.addInitScript(([id, plan, name]) => {
+    try {
+      if (localStorage.getItem('bzp_alt_seed')) return;
+      localStorage.setItem('bzp_alt_seed', '1');
+      localStorage.setItem('bzp_p_' + id, plan);
+      localStorage.setItem('bzp_projects', JSON.stringify([{ id, name, venue: 'Outdoor', modified: new Date().toISOString(), remoteSha: null, dirty: false }]));
+    } catch (e) { /* egal */ }
+  }, [altId, JSON.stringify(ALT), ALT.project.name]);
+  const ctxs = [];
+  const neu = async (opt) => { const n = await nutzer(browser, pb, 'pl@bzp.test', PW, opt); ctxs.push(n.ctx); return n; };
+  const kopieBis = async (page) => { await planOeffnen(page, base, pb); await page.waitForFunction((p) => localStorage.getItem('bzp_p_' + p) !== null, planId, { timeout: 10000 }); };
+  try {
+    // 1) A → 401 → A: die Kopie bleibt
+    {
+      const { ctx, page } = await neu();
+      await altSeed(ctx);
+      await kopieBis(page);
+      await ablaufen(page);
+      await page.goto(appUrl(base, pb));
+      await page.waitForURL(/login\.html/, { timeout: 10000 });
+      let z = await zustand(page);
+      ok(z.kopie && z.auth === null, 'A nach 401: Kopie noch da, Anmeldung weg', JSON.stringify(z));
+      ok(/Bitte zuerst in der App anmelden\./.test(await druck(page)), 'print.html ohne Anmeldung mit vorhandener Kopie: «Bitte zuerst in der App anmelden.»');
+      await anmeldenForm(page, 'pl@bzp.test');
+      await warte(800);
+      ok((await zustand(page)).kopie, 'A → 401 → A: Kopie bleibt');
+      ok((await druck(page)).includes(KT), 'A angemeldet: print.html zeigt den Plan');
+
+      // 2) A → 401 → B (kein Mitglied), angemeldet über login.html mit ungültiger Einladung: die App startet nie
+      await page.goto(appUrl(base, pb));
+      await ablaufen(page);
+      await page.goto(appUrl(base, pb));
+      await page.waitForURL(/login\.html/, { timeout: 10000 });
+      ok((await zustand(page)).kopie, 'vor B: Kopie von A vorhanden');
+      await page.goto(loginUrl('&einladung=' + 'x'.repeat(32)));
+      await page.click('#e-konto');
+      await page.fill('#a-email', 'fremd@bzp.test'); await page.fill('#a-pw', PW);
+      await page.click('#f-anmelden button[type=submit]');
+      await page.locator('#lg-hinweis').waitFor({ timeout: 8000 });
+      z = await zustand(page);
+      ok(!z.kopie, 'login.html (Einladung scheitert): Kopie von A ist trotzdem weg', JSON.stringify(z));
+      ok(z.alt, 'der alte lokale Plan bleibt');
+      await anmeldenForm(page, 'fremd@bzp.test');
+      const text = await druck(page);
+      ok(!text.includes(KT) && /Kein Projekt in diesem Browser/.test(text), 'B: print.html zeigt nichts von A', text.slice(0, 200));
+      await ctx.close();
+    }
+    // 2b) B steht ohne login.html in bzp_auth: auch der Start der App räumt
+    {
+      const { page } = await neu();
+      await kopieBis(page);
+      await page.goto(loginUrl());
+      ok((await zustand(page)).kopie, 'vor dem Start als B: Kopie von A vorhanden');
+      await page.evaluate((v) => localStorage.setItem('bzp_auth', v), JSON.stringify({ token: fremdAuth.token, record: fremdAuth.record }));
+      await page.goto(appUrl(base, pb));
+      await page.locator('#dlg .dlg-h').first().waitFor({ timeout: 15000 });
+      ok(!(await zustand(page)).kopie, 'Start der App als B: Kopie von A weg');
+    }
+    // 3) Live-Monitor nach 401: Plan bleibt, print.html zeigt ihn
+    {
+      const { page } = await neu({ live: true });
+      await kopieBis(page);
+      await ablaufen(page);
+      await page.goto(appUrl(base, pb));
+      ok(await markeBis(page, '🔑 Anmeldung abgelaufen – lokale Kopie', 15000), 'Live-Monitor nach 401: lokale Kopie', await markeText(page));
+      const z = await zustand(page);
+      ok(z.kopie && z.auth === null, 'Live-Monitor: Kopie da, Anmeldung weg', JSON.stringify(z));
+      ok((await druck(page)).includes(KT), 'Live-Monitor: print.html zeigt den Plan');
+    }
+    // 4) Offener Tab von A: «Anmeldung abgelaufen»-Dialog offen, B meldet sich in einem zweiten Tab an, A klickt «Kopie ansehen»
+    {
+      const { ctx, page } = await neu();
+      await altSeed(ctx);
+      await ctx.addInitScript(() => { const f = window.fetch.bind(window); window.fetch = (u, o) => (window.__batch401 && String(u && u.url || u).includes('/api/batch') ? Promise.resolve(new Response('{}', { status: 401 })) : f(u, o)); });
+      await kopieBis(page);
+      const X = await page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input'))[2].dataset.id);
+      await warte(1200);
+      await page.evaluate(() => { window.__batch401 = true; });
+      await titelSetzen(page, X, 'A: ungesendet');
+      await dlgKnopf(page, 'Kopie ansehen').waitFor({ timeout: 15000 });
+      const T2 = await ctx.newPage();
+      await anmeldenForm(T2, 'fremd@bzp.test');
+      await T2.locator('#dlg .dlg-h').first().waitFor({ timeout: 15000 });
+      ok(!(await zustand(T2)).kopie, 'B im zweiten Tab: Kopie von A weg');
+      await dlgKnopf(page, 'Kopie ansehen').click();
+      await warte(1500);
+      const z = await zustand(T2);
+      ok(!z.kopie && z.alt, 'offener Tab von A: «Kopie ansehen» schreibt nichts zurück, alter Plan bleibt', JSON.stringify(z));
+    }
+    // 5) Offener Tab von A, noch angemeldet: laufender Kopien-Timer nach Wechsel des Kopien-Nutzers
+    {
+      const { page } = await neu();
+      await kopieBis(page);
+      const X = await page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input'))[2].dataset.id);
+      await warte(1500);
+      // B hat sich angemeldet (Marke gewechselt, Kopie weg), das storage-Ereignis ist in diesem Tab noch nicht angekommen
+      await page.evaluate(([p, b]) => { localStorage.setItem('bzp_kopie_nutzer', b); localStorage.removeItem('bzp_p_' + p); }, [planId, fremd.id]);
+      await titelSetzen(page, X, 'A: später Timer'); await gesendet(page); await warte(1500);
+      ok(!(await zustand(page)).kopie, 'offener Tab von A: der Kopien-Timer schreibt nichts, wenn ein anderer angemeldet ist');
+      // Spätes storage-Ereignis: die Kopie, die jetzt B gehört, bleibt B erhalten
+      await page.evaluate(([p, v]) => {
+        localStorage.setItem('bzp_p_' + p, '{"project":{"id":"' + p + '","name":"von B"}}');
+        localStorage.setItem('bzp_auth', v);
+        window.dispatchEvent(new StorageEvent('storage', { key: 'bzp_auth' }));
+      }, [planId, JSON.stringify({ token: fremdAuth.token, record: fremdAuth.record })]);
+      await page.waitForURL(/login\.html/, { timeout: 10000 });
+      await warte(800);
+      ok((await zustand(page)).kopie, 'spätes Aufräumen im Tab von A lässt die Kopie von B stehen');
+    }
+    // 5b) Offener Tab von A mit Ungesendetem, B meldet sich an: keine Browser-Rückfrage, die A's Plan stehen ließe
+    {
+      const { ctx, page } = await neu();
+      await ctx.addInitScript(() => { const f = window.fetch.bind(window); window.fetch = (u, o) => (window.__haengt && String(u && u.url || u).includes('/api/batch') ? new Promise(() => {}) : f(u, o)); });
+      await kopieBis(page);
+      const X = await page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input'))[2].dataset.id);
+      await warte(1200);
+      const fragen = [];
+      page.on('dialog', (d) => { fragen.push(d.type()); d.dismiss().catch(() => {}); });
+      await page.evaluate(() => { window.__haengt = true; });
+      await titelSetzen(page, X, 'A: hängt');
+      await warte(800);
+      ok(await page.evaluate(() => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }), 'Ausgangslage: Tab von A hat Ungesendetes (Rückfrage wäre aktiv)');
+      await page.evaluate(([b, v]) => {
+        localStorage.setItem('bzp_kopie_nutzer', b);
+        localStorage.setItem('bzp_auth', v);
+        window.dispatchEvent(new StorageEvent('storage', { key: 'bzp_auth' }));
+      }, [fremd.id, JSON.stringify({ token: fremdAuth.token, record: fremdAuth.record })]).catch(() => {});
+      const weg = await page.waitForURL(/login\.html/, { timeout: 8000 }).then(() => true, () => false);
+      ok(weg && !fragen.length, 'offener Tab von A mit Ungesendetem: weg ohne Rückfrage, sobald B angemeldet ist', JSON.stringify(fragen));
+    }
+    // 6) Chef-Schlange überlebt A → B → A und wird danach gesendet
+    {
+      const { ctx, page } = await neu();
+      await kopieBis(page);
+      const X = await page.$$eval('.tb-r', (rs) => rs.filter((r) => r.querySelector('.c-title input'))[3].dataset.id);
+      await warte(1500);
+      await page.locator('#chef').click();
+      await dlgKnopf(page, 'Chef-Modus einschalten').click();
+      await page.waitForFunction(() => !document.getElementById('hd-chef')?.hidden, null, { timeout: 8000 });
+      await ctx.route(pb.url + '/**', (r) => r.abort());
+      await titelSetzen(page, X, 'Chef offline');
+      await page.waitForFunction((k) => (JSON.parse(localStorage.getItem(k) || 'null')?.q?.length || 0) === 1, 'bzp_q_' + planId, { timeout: 20000 });
+      await page.waitForFunction((p) => localStorage.getItem('bzp_ck_' + p) !== null, planId, { timeout: 10000 });
+      ok((await zustand(page)).ck, 'vor B: Chef-Kopie und Warteschlange vorhanden');
+      await page.goto(loginUrl());
+      await ctx.unroute(pb.url + '/**');
+      await ablaufen(page);
+      await page.goto(appUrl(base, pb));
+      await page.waitForURL(/login\.html/, { timeout: 10000 });
+      await anmeldenForm(page, 'fremd@bzp.test');
+      await page.locator('#dlg .dlg-h').first().waitFor({ timeout: 15000 });
+      let z = await zustand(page);
+      ok(!z.kopie && !z.ck && z.q !== null, 'B: Kopie und Chef-Kopie weg, Warteschlange bleibt', JSON.stringify({ kopie: z.kopie, ck: z.ck, q: !!z.q }));
+      ok((await serverTitel(pb, planId, X)) !== 'Chef offline', 'Server hat die Chef-Änderung noch nicht');
+      await anmeldenForm(page, 'pl@bzp.test');
+      await planOeffnen(page, base, pb);
+      let da = false;
+      for (let i = 0; i < 75 && !da; i++) { da = (await serverTitel(pb, planId, X)) === 'Chef offline'; if (!da) await warte(400); }
+      ok(da, 'A wieder angemeldet: die Chef-Änderung kommt beim Server an', await serverTitel(pb, planId, X));
+    }
+  } finally { for (const c of ctxs) await c.close().catch(() => {}); }
 }
 
 // ── ALTE_PLAENE: Pläne der bisherigen Fassung (nur im Browser) schützen und zum Hochladen anbieten ──
@@ -821,7 +1014,7 @@ const toastBis = async (page, re, ms = 6000) => { try { await page.waitForFuncti
 async function menueOeffnen(page) { await page.locator('#proj-knopf').click(); await page.locator('.mn').waitFor({ timeout: 5000 }); }
 async function menueZu(page) { await page.keyboard.press('Escape'); await page.locator('.mn').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); }
 
-async function MITGLIEDER({ pb, base, browser }) {
+async function MITGLIEDER({ smtp, pb, base, browser }) {
   console.log('— MITGLIEDER');
   const PW = pw();
   const plId = await planAnlegenFuer(pb, PW);
@@ -947,6 +1140,20 @@ async function MITGLIEDER({ pb, base, browser }) {
     await A.page.locator('.dlg-act .btn-danger', { hasText: 'Zurückziehen' }).click();
     await d2.locator('[data-einladung]', { hasText: 'offen@bzp.test' }).waitFor({ state: 'detached', timeout: 6000 });
     ok(true, 'Einladung zurückgezogen (über askDialog)');
+
+    // Mailversand an: kein Link im Dialog, der Token steht nur in der Mail
+    const se = await pb.su('PATCH', '/api/settings', { smtp: { enabled: true, host: '127.0.0.1', port: smtp.port, tls: false, username: '', password: '' }, meta: { senderAddress: 'bzp@bzp.test', senderName: 'BZP' } });
+    ok(se.ok, 'SMTP eingeschaltet (lokaler Fänger)', JSON.stringify(se.body).slice(0, 200));
+    await d2.locator('#mg-mail').fill('post@bzp.test');
+    await d2.locator('#mg-einladen').click();
+    await d2.locator('[data-einladung]', { hasText: 'post@bzp.test' }).waitFor({ timeout: 8000 });
+    const unterwegs = await d2.locator('.mg-link').textContent();
+    ok(unterwegs === 'Einladung an post@bzp.test ist per E-Mail unterwegs (14 Tage gültig).', 'SMTP an: Dialog meldet «… ist per E-Mail unterwegs (14 Tage gültig).»', unterwegs);
+    ok((await d2.locator('#mg-link, #mg-kopieren').count()) === 0 && !/[?&]einladung=/.test(await d2.innerHTML()), 'SMTP an: kein Link-Feld, kein Link im Dialog');
+    const bisMail = Date.now() + 10000;
+    while (!smtp.mails.length && Date.now() < bisMail) await warte(100);
+    ok(/login\.html\?einladung=[A-Za-z0-9]{32}/.test(qp(smtp.mails[0] || '')), 'SMTP an: die Mail enthält den Einladungslink');
+    await A.page.screenshot({ path: join(shots, 'mitglieder-mail.png') });
   } finally { for (const c of ctxs) await c.close().catch(() => {}); }
 }
 
@@ -1606,7 +1813,7 @@ async function CHEF_TABS({ pb, base, browser }) {
   } finally { for (const c of ctxs) await c.close().catch(() => {}); }
 }
 
-const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, NEU_LADEN, DAUERHAFT_5XX, CHEF_ONLINE, CHEF_OFFLINE, CHEF_BASIS, CHEF_TABS };
+const ABSCHNITTE = { ANMELDUNG, ZWEI_NUTZER, IMPORT, OFFLINE, MONITOR, MONITOR_ABGELAUFEN, ABMELDEN, KOPIEN, ALTE_PLAENE, MITGLIEDER, VERWALTUNG, FIXRUNDE, SAMMELVORGANG, UNDO_BEDARF, START_OFFLINE, ZWEI_TABS, NEU_LADEN, DAUERHAFT_5XX, CHEF_ONLINE, CHEF_OFFLINE, CHEF_BASIS, CHEF_TABS };
 const i = process.argv.indexOf('--nur');
 const nur = i > 0 ? (process.argv[i + 1] || '').toUpperCase().replace(' ', '_') : null;
 if (nur && !ABSCHNITTE[nur]) { console.error('Unbekannter Abschnitt: ' + nur + ' (' + Object.keys(ABSCHNITTE).join(', ') + ')'); process.exit(2); }

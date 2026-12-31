@@ -17,10 +17,6 @@ export const svgEl = (tag, attrs = {}) => {
 
 export const $ = (id) => document.getElementById(id);
 
-/** Für innerHTML-Stellen. Wo es geht, lieber el() + textContent nehmen. */
-export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
 /** «2026-07-13T08:00» — genau das Format, das <input type="datetime-local"> will. */
 export const toInput = (iso) => String(iso || '').slice(0, 16);
 

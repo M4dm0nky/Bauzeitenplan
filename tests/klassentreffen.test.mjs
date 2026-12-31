@@ -44,10 +44,10 @@ test('kein Meilenstein — auch V07 hat keinen baufreien Tag', () => {
 });
 test('der Personal-Block steckt im Gewerk «Crew»', () => {
   const crew = bauGewerke.find((g) => g.name === 'Crew');
-  for (const titel of ['SITECREW', 'STAPLERFAHRER stageco', 'CLIMBER stageco', 'STEELHANDS stageco',
-                       'HELFER complete audio', 'TELESTAPLERFAHRER tse', 'SHOW CREW SIDO', 'ABBAU SIDO',
-                       'CATERING RUNNER morsh', 'KAMERA SIDO', 'HELFER HypeIT', 'STAPLERFAHRER HypeIT',
-                       'CATERING ASSISTANT 1314Productions', 'Sitecrew vor Ort', 'Staplerfahrer vor Ort']) {
+  for (const titel of ['SITECREW', 'STAPLERFAHRER rohrbau', 'CLIMBER rohrbau', 'STEELHANDS rohrbau',
+                       'HELFER voller klang', 'TELESTAPLERFAHRER lvm', 'SHOW CREW KIMO', 'ABBAU KIMO',
+                       'CATERING RUNNER kelle', 'KAMERA KIMO', 'HELFER NetzIT', 'STAPLERFAHRER NetzIT',
+                       'CATERING ASSISTANT 2729Produktion', 'Sitecrew vor Ort', 'Staplerfahrer vor Ort']) {
     const t = bauTasks.find((x) => x.title === titel);
     assert.ok(t, titel + ' fehlt');
     assert.equal(t.gewerk, crew.id, titel);
@@ -95,7 +95,7 @@ test('ZWEI Showtage — der Betriebs-Block steht am 29. UND am 30.08.', () => {
 test('Über-Nacht-Zeiten rollen in den Folgetag', () => {
   assert.equal(on('Einleuchten / Programmierung', '2026-08-27').end, '2026-08-28T00:00');
   assert.equal(on('Ausbau SFX', '2026-08-30').end, '2026-08-31T00:00');
-  assert.equal(on('HELFER tse', '2026-08-30').end, '2026-08-31T04:00');
+  assert.equal(on('HELFER lvm', '2026-08-30').end, '2026-08-31T04:00');
   assert.equal(on('Sanitäter vor Ort', '2026-08-29').end, '2026-08-30T03:00');
 });
 test('Vorgänge mit V07-Zeit sind NICHT als geschätzt markiert', () => {
@@ -116,38 +116,38 @@ test('nur die Zeilen ohne V07-Uhrzeit sind geschätzt', () => {
   }
 });
 test('der Sanitätsdienst hat in V07 an fast allen Tagen echte Zeiten', () => {
-  // In V06 war «Sanitäter vor Ort» durchgehend geschätzt; V07 nennt Pandemedics
+  // In V06 war «Sanitäter vor Ort» durchgehend geschätzt; V07 nennt Medizentro
   // und Uhrzeiten ab dem 24.08.
   assert.equal(on('Sanitäter vor Ort', '2026-08-24').estimated, false);
-  assert.match(on('Sanitäter vor Ort', '2026-08-24').notes, /Pandemedics/);
+  assert.match(on('Sanitäter vor Ort', '2026-08-24').notes, /Medizentro/);
   assert.equal(on('Sanitäter vor Ort', '2026-08-27').end, '2026-08-27T20:00');
   assert.equal(on('Sanitäter vor Ort', '2026-08-30').notes.includes('Abbaubegleitung'), true);
 });
 test('Dienstleister, Anmerkung und Kopfzahl stehen in der Notiz', () => {
-  assert.match(on('Aufbau Bühne', '2026-08-24').notes, /StageCo/);
-  assert.match(on('Übergabe Gelände', '2026-08-21').notes, /Carsten Langenfeld/);
+  assert.match(on('Aufbau Bühne', '2026-08-24').notes, /RohrBau/);
+  assert.match(on('Übergabe Gelände', '2026-08-21').notes, /Holger Wiesenthal/);
   assert.match(on('Fahrverbot auf dem Gelände', '2026-08-29').notes, /ALLE/);
-  assert.match(on('CLIMBER stageco', '2026-08-25').notes, /36StageXL · 10 Climber/);
+  assert.match(on('CLIMBER rohrbau', '2026-08-25').notes, /42HandsXL · 10 Climber/);
   assert.match(on('Kran vor Ort', '2026-08-26').notes, /60 to Kran/);
 });
 test('Container-Zeilen tragen die volle Stückliste in der Notiz', () => {
   // V07 druckt die Liste in die Spalte «Aktion»; als Balkenbeschriftung wäre das
   // unbrauchbar, also kurzer Titel + vollständige Liste in der Notiz.
-  assert.match(on('Anlieferung Container', '2026-08-21').notes, /1x Trio Anlage \(Team Spindler\)/);
+  assert.match(on('Anlieferung Container', '2026-08-21').notes, /1x Trio Anlage \(Team Kessner\)/);
   assert.match(on('Anlieferung Container', '2026-08-21').notes, /2x WC Container \(Produktion, Stage\)/);
   assert.match(on('Anlieferung Container', '2026-08-25').notes, /12x Raketen/);
   assert.match(on('Abholung Container', '2026-08-31').notes, /alle Kabinen/);
   assert.match(on('Anlieferung Kabinen', '2026-08-26').notes, /86x Toilettenkabine/);
   for (const t of bauTasks.filter((x) => /^(Anlieferung|Abholung) (Container|Kabinen)$/.test(x.title))) {
-    assert.match(t.notes, /^Wölkchen · /, t.title + ' @ ' + t.start);
+    assert.match(t.notes, /^Häuschen · /, t.title + ' @ ' + t.start);
   }
 });
 test('die in V07 vergessene Klammer am 03.09. ist gesetzt und vermerkt', () => {
-  // V07 druckt «… stagecrew, IT, ME» ohne schließende Klammer. Sechs Namen für
-  // 6x Solocontainer, alle vorher angeliefert (21.08. fünf, 22.08. ME) — es
+  // V07 druckt «… bühnenteam, IT, WS» ohne schließende Klammer. Sechs Namen für
+  // 6x Solocontainer, alle vorher angeliefert (21.08. fünf, 22.08. WS) — es
   // fehlt also nichts, die Klammer wurde vergessen. Auf Ansage geschlossen.
   const t = on('Abholung Container', '2026-09-03');
-  assert.match(t.notes, /IT, ME\)/, 'Klammer nicht geschlossen');
+  assert.match(t.notes, /IT, WS\)/, 'Klammer nicht geschlossen');
   assert.match(t.notes, /schließende Klammer in V07 nicht gedruckt/, 'Eingriff nicht vermerkt');
 });
 test('jede Klammer in den Stücklisten ist ausgeglichen', () => {
@@ -173,19 +173,19 @@ test('abgestimmte Zuordnungen', () => {
 
 console.log('\nKlassentreffen V07 — was sich gegenüber V06 geändert hat');
 test('die in V06 durchgestrichene SHOWCREW-Zeile steht in V07 regulär drin', () => {
-  const t = on('SHOWCREW SIDO complete audio', '2026-08-28');
-  assert.ok(t, 'SHOWCREW SIDO complete audio fehlt am 28.08.');
+  const t = on('SHOWCREW KIMO voller klang', '2026-08-28');
+  assert.ok(t, 'SHOWCREW KIMO voller klang fehlt am 28.08.');
   assert.equal(t.start, '2026-08-28T16:00');
   assert.equal(t.end, '2026-08-28T23:00');
   assert.match(t.notes, /1 CC \+ 12 Helfer/);
 });
 test('CCTV ist neu — Aufbau am 27.08., Abbau am 31.08.', () => {
-  assert.equal(on('Aufbau CCTV', '2026-08-27').notes, 'Movetos');
-  assert.equal(on('Abbau CCTV', '2026-08-31').notes, 'Movetos');
+  assert.equal(on('Aufbau CCTV', '2026-08-27').notes, 'Kamvia');
+  assert.equal(on('Abbau CCTV', '2026-08-31').notes, 'Kamvia');
 });
 test('CATERING ASSISTANT steht an beiden Showtagen', () => {
   for (const d of ['2026-08-29', '2026-08-30']) {
-    const t = on('CATERING ASSISTANT 1314Productions', d);
+    const t = on('CATERING ASSISTANT 2729Produktion', d);
     assert.ok(t, 'fehlt am ' + d);
     assert.equal(t.start, d + 'T10:00');
     assert.equal(t.end, d + 'T16:00');
@@ -223,18 +223,18 @@ test('«Tag N» steht in der Notiz, nicht im Titel', () => {
   assert.equal(bauTasks.filter((t) => /Tag \d+$/.test(t.title)).length, 0);
   const auf = bauTasks.filter((t) => t.title === 'Aufbau Bühne').sort((a, b) => (a.start < b.start ? -1 : 1));
   assert.deepEqual(auf.map((t) => t.start.slice(0, 10)), ['2026-08-24', '2026-08-25', '2026-08-26']);
-  assert.deepEqual(auf.map((t) => t.notes), ['StageCo · Tag 1 von 3', 'StageCo · Tag 2 von 3', 'StageCo · Tag 3 von 3']);
+  assert.deepEqual(auf.map((t) => t.notes), ['RohrBau · Tag 1 von 3', 'RohrBau · Tag 2 von 3', 'RohrBau · Tag 3 von 3']);
 });
 test('353 Vorgänge werden zu 153 Zeilen', () => {
   const alle = bauGewerke.flatMap((g) => seriesRows(bauTasks.filter((t) => t.gewerk === g.id)));
   assert.equal(alle.length, 153);
   assert.equal(alle.reduce((n, s) => n + s.tasks.length, 0), 353, 'kein Vorgang verschwindet');
 });
-test('nur SITECREW und STAPLERFAHRER stageco brauchen zwei Spuren', () => {
+test('nur SITECREW und STAPLERFAHRER rohrbau brauchen zwei Spuren', () => {
   const mehr = bauGewerke
     .flatMap((g) => seriesRows(bauTasks.filter((t) => t.gewerk === g.id)))
     .filter((s) => s.lanes > 1);
-  assert.deepEqual(mehr.map((s) => s.title).sort(), ['SITECREW', 'STAPLERFAHRER stageco']);
+  assert.deepEqual(mehr.map((s) => s.title).sort(), ['SITECREW', 'STAPLERFAHRER rohrbau']);
   assert.deepEqual(mehr.map((s) => s.lanes), [2, 2], 'nie mehr als zwei Spuren');
 });
 
@@ -267,11 +267,11 @@ test('eine Wiederholung am Folgetag ist KEINE Fortsetzung', () => {
 });
 test('wechselnde Kopfzahlen bleiben getrennte Zeilen', () => {
   const sc = bauTasks.filter((t) => t.title === 'SITECREW');
-  for (const n of ['Michael + 2 Helfer', 'Michael + 4 Helfer', 'Michael + 6 Helfer']) {
+  for (const n of ['Andreas + 2 Helfer', 'Andreas + 4 Helfer', 'Andreas + 6 Helfer']) {
     assert.ok(sc.some((t) => t.notes.includes(n)), n + ' fehlt');
   }
-  // 27.08. hat ZWEI STAPLERFAHRER-stageco-Zeilen mit verschiedener Besetzung
-  const sf = allOn('STAPLERFAHRER stageco', '2026-08-27');
+  // 27.08. hat ZWEI STAPLERFAHRER-rohrbau-Zeilen mit verschiedener Besetzung
+  const sf = allOn('STAPLERFAHRER rohrbau', '2026-08-27');
   assert.equal(sf.length, 2);
   assert.deepEqual(sf.map((t) => t.end).sort(), ['2026-08-27T12:00', '2026-08-27T15:00']);
 });
@@ -378,20 +378,20 @@ test('jeder Programmpunkt liegt auf der Bühne, nicht in einem Gewerk', () => {
 // Quellentreu gegen «RUNNING ORDER Samstag 29.08.2026», Stand 05.08.2026.
 test('Samstag 29.08. steht Zeile für Zeile im Plan', () => {
   assert.deepEqual(roTag('2026-08-29').map(zeile), [
-    '12:00 DOORS', '14:00 CREUTZFELD & JAKOB', '14:30 Changeover', '14:40 OLLI BANJO',
-    '15:10 Changeover', '15:20 CURSE', '15:55 Changeover', '16:05 STIEBER TWINS & CORA E',
-    '16:45 Changeover', '16:55 TORCH FEAT. TONI L', '17:35 Changeover + FLYING STEPS',
-    '17:50 EKO FRESH', '18:30 Changeover', '19:00 KOOL SAVAS', '20:00 Changeover',
-    '20:40 SIDO', '21:50 SHOW END',
+    '12:00 DOORS', '14:00 GRUBENLICHT & FALK', '14:30 Changeover', '14:40 TIMO WIMPEL',
+    '15:10 Changeover', '15:20 PRISMA', '15:55 Changeover', '16:05 KESSLER ZWEI & LINA B',
+    '16:45 Changeover', '16:55 LUNTE FEAT. NICO R', '17:35 Changeover + DREHER TRUPPE',
+    '17:50 MIKA FROST', '18:30 Changeover', '19:00 JARO BRANDT', '20:00 Changeover',
+    '20:40 KIMO', '21:50 SHOW END',
   ]);
 });
 
 test('Sonntag 30.08. steht Zeile für Zeile im Plan', () => {
   assert.deepEqual(roTag('2026-08-30').map(zeile), [
-    '12:00 DOORS', '14:30 CHEFKET', '15:00 Changeover', '15:10 FÜNF STERNE DELUXE',
-    '15:55 Changeover', '16:05 MEGALOH', '16:45 Changeover', '17:00 MASSIVE TÖNE',
-    '17:45 Changeover', '18:00 AFROB & FERRIS MC', '18:45 Changeover', '19:15 SAMY DELUXE',
-    '20:15 Changeover', '20:45 MAX HERRE & JOY DENALANE', '21:45 SHOW END',
+    '12:00 DOORS', '14:30 MIRAKEL', '15:00 Changeover', '15:10 SECHS MONDE SPEZIAL',
+    '15:55 Changeover', '16:05 TOLEMAR', '16:45 Changeover', '17:00 DICHTE KLÄNGE',
+    '17:45 Changeover', '18:00 ZARKO & HELLER MC', '18:45 Changeover', '19:15 FINO GRANDE',
+    '20:15 Changeover', '20:45 BEN FALKE & INA SOLBERG', '21:45 SHOW END',
   ]);
 });
 
@@ -431,7 +431,7 @@ test('die Zeilenfolge ist der Ablauf: Einlass · Band · Umbau · Band · Umbau'
   // Genau die Form aus dem PDF — das ist der Zweck der ganzen Ansicht.
   const anfang = roTag('2026-08-29').slice(0, 6).map((t) => t.title);
   assert.deepEqual(anfang, [
-    'DOORS', 'CREUTZFELD & JAKOB', 'Changeover', 'OLLI BANJO', 'Changeover', 'CURSE',
+    'DOORS', 'GRUBENLICHT & FALK', 'Changeover', 'TIMO WIMPEL', 'Changeover', 'PRISMA',
   ]);
   // Und die Zeiten steigen monoton — keine Zeile springt zurück.
   const zeiten = roTag('2026-08-29').map((t) => toMin(t.start));

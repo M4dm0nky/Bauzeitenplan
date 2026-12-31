@@ -49,6 +49,15 @@ function fehler409(eid, rev) {
   });
 }
 
+// ── Bedarf: Form von daten.res ─────────────────────────────────────────────
+// Fehlt/null oder Liste aus Objekten mit Text-rid und n als positiver ganzer JSON-Zahl («3» ist Text → ungültig).
+// Regel für n wie resAnzahl (js/resources.js); vorhandene Altdaten bereinigt Migration 1700000007.
+function resGueltig(res) {
+  if (res === undefined || res === null) return true;
+  return Array.isArray(res) && res.every((z) => !!z && typeof z === "object" && !Array.isArray(z)
+    && typeof z.rid === "string" && typeof z.n === "number" && Number.isInteger(z.n) && z.n > 0);
+}
+
 // ── Bedarfsstatus ──────────────────────────────────────────────────────────
 // Echte Datenform: daten.res = [{rid, n, von, bis, status?, notiz?, bestaetigtAm?}], «status fehlt» = angefragt.
 // Ohne Bestätigungsrecht (nur superadmin/besitzer/produktionsleitung dürfen) gilt: jede Zeile in neu, die
@@ -209,6 +218,10 @@ function pruefe(e, coll, aktion) {
       throw new ForbiddenError("Plan, Gewerke und Phasen darf nur die Produktion ändern.");
     }
   }
+
+  // Bedarf (alle Rollen; Superuser ist oben schon raus)
+  if (coll === "vorgaenge" && aktion !== "delete" && !resGueltig((json(rec, "daten") || {}).res))
+    throw new BadRequestError("Die Anzahl im Bedarf muss eine positive ganze Zahl sein.");
 
   // Bedarfsstatus
   if (coll === "vorgaenge" && aktion !== "delete" && LEITUNG.indexOf(r.rolle) < 0 && r.rolle !== "produktionsleitung") {

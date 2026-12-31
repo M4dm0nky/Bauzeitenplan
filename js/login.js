@@ -6,11 +6,15 @@
 //   ?verify=T     E-Mail-Adresse bestätigen (Link aus der Mail) → confirm-verification, sofort beim Laden
 // Kein SDK, kein alert/confirm/prompt: Rückmeldungen stehen im Hinweisfeld (#lg-hinweis).
 import { createPb, apiBasis } from './pb.js';
+import { createRepo } from './persistence.js';
 
 const $ = (id) => document.getElementById(id);
 const MIN_PW = 10;
 const q = new URLSearchParams(location.search);
 const pb = createPb({ basis: apiBasis(), autostart: false });
+
+// Geteilter Rechner: mit der Anmeldung verschwinden die Plankopien eines anderen Nutzers (gleich hier, nicht erst in der App).
+const kopienFuer = (record) => { try { createRepo(window.localStorage).kopienFuer(record?.id); } catch (e) { /* Speicher gesperrt */ } };
 
 // Nach der Anmeldung zur App; ?api= (nur lokal wirksam, siehe apiBasis) bleibt erhalten.
 const weiter = () => {
@@ -75,6 +79,7 @@ $('f-anmelden').addEventListener('submit', (ev) => {
     if (!email || !pw) return hinweis('Bitte E-Mail und Passwort eingeben.');
     const r = await pb.anmelden(email, pw);
     if (!r.ok) return hinweis(r.code === 'netz' ? 'Keine Verbindung zum Server.' : r.code === 'limit' ? LIMIT_TEXT : r.status === 400 ? 'E-Mail oder Passwort stimmt nicht.' : fehlertext(r, 'Anmeldung nicht möglich.'));
+    kopienFuer(r.record);
     const einl = q.get('einladung');
     if (einl) {
       const a = await pb.post('/api/bzp/einladung', { token: einl });
@@ -118,6 +123,7 @@ $('f-einladung').addEventListener('submit', (ev) => {
     // Die Antwort nennt die eingeladene Adresse; damit melden wir das neue Konto gleich an.
     const a = await pb.anmelden(r.daten.email, pw);
     if (!a.ok) return zeige('anmelden', { text: 'Dein Konto ist angelegt. Bitte melde dich jetzt an.', art: 'ok' });
+    kopienFuer(a.record);
     weiter();
   });
 });

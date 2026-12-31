@@ -3951,6 +3951,42 @@ await check('Picker: Tab auf einen Eintrag, Enter wählt den fokussierten (nicht
   return zeile.includes(f.label) ? true : 'gewählt wurde «' + zeile.trim() + '», fokussiert war «' + f.label + '»';
 });
 
+console.log('\nFREMDE DATEN (res-Anzahl als HTML-Text)');
+await check('Text in res[].n wird nicht als HTML ausgeführt, Crew rechnet ihn als 1, nichts geht an den Server zurück', async () => {
+  const cx = await browser.newContext({ timezoneId: ZONE, viewport: { width: 1600, height: 950 } });
+  try {
+    const r = await planLaden(cx, 'klassentreffen-festival.json', { frisch: true });
+    stops.push(r.stop);
+    const hole = async (coll) => (await r.pb.su('GET', `/api/collections/${coll}/records?perPage=500&filter=` + encodeURIComponent(`plan_id="${r.id}"`))).body.items;
+    const gewerke = new Set((await hole('gewerke')).filter((g) => (g.daten.art || 'gewerk') === 'gewerk').map((g) => g.eid));
+    const alle = await hole('vorgaenge');
+    const eltern = new Set(alle.map((x) => x.daten.parent).filter(Boolean));
+    const rec = alle.find((x) => gewerke.has(x.daten.gewerk) && !eltern.has(x.eid) && !x.daten.bereitstellung && x.daten.start);
+    if (!rec) return 'Vorbedingung: kein passender Vorgang';
+    // Alle anderen auf «geplant»: die Kennzahl «Crew» zählt dann genau diese eine Zeile
+    for (const x of alle) {
+      if (x !== rec && x.daten.status === 'laeuft') await r.pb.su('PATCH', '/api/collections/vorgaenge/records/' + x.id, { daten: { ...x.daten, status: 'geplant' } });
+    }
+    const daten = { ...rec.daten, status: 'laeuft', res: [{ rid: 'crew', n: '<img src=x onerror="window.__xss=1">', von: null, bis: null }] };
+    const w = await r.pb.su('PATCH', '/api/collections/vorgaenge/records/' + rec.id, { daten });
+    if (!w.ok) return 'Schreiben: ' + JSON.stringify(w.body);
+    const pg = await cx.newPage();
+    const fehler = [];
+    pg.on('pageerror', (e) => fehler.push(e.message));
+    await pg.goto(BASE + '/index.html?plan=leer');
+    await pg.waitForSelector('#kpis .kpi', { timeout: 30000 });
+    await pg.waitForTimeout(1500);
+    if (await pg.evaluate(() => window.__xss)) return 'eingeschleuster Code lief';
+    if (await pg.locator('#kpis img').count()) return 'img in #kpis';
+    const crew = await pg.locator('#kpis .kpi', { has: pg.locator('.kpi-k', { hasText: 'Crew' }) }).locator('.kpi-v').textContent();
+    if (crew !== '1') return 'Crew: ' + crew;
+    if (!(await pg.locator('#legend .legend-i .bz-dot').count())) return 'Legende leer';
+    const nach = (await hole('vorgaenge')).find((x) => x.id === rec.id);
+    if (nach.updated !== w.body.updated || nach.rev !== w.body.rev) return 'Datensatz wurde beim Laden zurückgeschrieben';
+    return fehler.length ? fehler[0] : true;
+  } finally { await cx.close(); }
+});
+
 if (errors.length) { console.log('\n  ✗ Fehler auf der Seite:'); errors.slice(0, 8).forEach((e) => console.log('      ' + e)); problems += errors.length; }
 else console.log('\n  ✓ keine JS-Fehler');
 

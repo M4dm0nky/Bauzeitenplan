@@ -15,6 +15,7 @@ import { local } from './conflicts.js';
 import { RES_EINGEBAUT, RES_KATEGORIEN } from './res-katalog.js';
 import { phaseFehler, istPhasenArt, PHASEN_ARTEN, nextFarbe } from './phasen.js';
 import { resStatusBereinigen } from './persistence.js';
+import { resBereinigen } from './resources.js';
 import { aenderungen, umkehren, anwenden, istLeer } from './aenderungen.js';
 import { statusGeaendert, zeitGleich } from './rechte.js';
 
@@ -1020,7 +1021,7 @@ export function createStore(initial, opt = {}) {
     if (t.parent === undefined) t.parent = null;
     // Robust gegen jeden Einstiegsweg (Vorlage, Import, Duplizieren): egal ob
     // das Feld je gesetzt wurde, hier steht danach immer ein Array bzw. bool.
-    if (!Array.isArray(t.res)) t.res = [];
+    t.res = resBereinigen(t.res);
     t.bereitstellung = !!t.bereitstellung;
   });
   reflowParents(state);   // Sammelvorgänge gleich auf ihre Hülle setzen
@@ -1055,7 +1056,7 @@ export function createStore(initial, opt = {}) {
     if (!Array.isArray(st.tasks)) st.tasks = [];
     st.tasks.forEach((t) => {
       if (t.parent === undefined) t.parent = null;
-      if (!Array.isArray(t.res)) t.res = [];
+      t.res = resBereinigen(t.res);
       t.bereitstellung = !!t.bereitstellung;
     });
     reflowParents(st);

@@ -56,10 +56,10 @@ test('alles Geschätzte IST markiert', () => {
   assert.equal(byTitle('Lx1 runter fahren und abbauen').estimated, true);
 });
 test('Bemerkung, Bereich, Ansprechpartner und Firma sind erhalten', () => {
-  assert.match(byTitle('Motoren LoadIn & Setup').notes, /am Dock.*Bühne.*Jens.*BigRig/s);
+  assert.match(byTitle('Motoren LoadIn & Setup').notes, /am Dock.*Bühne.*Olaf.*TragRig/s);
   assert.match(byTitle('Laden an FoH').notes, /1 Stapler FoH/);
-  assert.match(byTitle('verlegen schwarzer Teppich').notes, /Jenny/);
-  assert.match(byTitle('LED Load In').notes, /Jan-Hendrik/);
+  assert.match(byTitle('verlegen schwarzer Teppich').notes, /Britt/);
+  assert.match(byTitle('LED Load In').notes, /Kai-Joachim/);
 });
 test('Zeilen mit leerem Gewerk sind als solche vermerkt', () => {
   for (const t of ['KabelTruss oben', 'Vorhang oben', 'Aufbau Riser', 'Floorset bauen', 'Barriers weg']) {

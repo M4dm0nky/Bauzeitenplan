@@ -64,6 +64,13 @@ check('index.html und login.html laden nur vorhandene Dateien', () => {
   return bad.length ? 'fehlt: ' + bad.join(', ') : true;
 });
 
+check('kein HTML aus Zeichenketten in js/ (innerHTML, outerHTML, insertAdjacentHTML, document.write)', () => {
+  // Plandaten kommen auch von anderen Mitgliedern: nur el() + textContent.
+  const bad = JS_FILES.filter((f) => /innerHTML|outerHTML|insertAdjacentHTML|document\.write/
+    .test(js(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')));
+  return bad.length ? bad.join(', ') : true;
+});
+
 check('jedes Theme deckt beide Dunkel-Scopes ab', () => {
   // Nur die Media-Query reicht nicht: der Theme-Umschalter des Betrachters
   // muss die OS-Einstellung in beide Richtungen schlagen können.

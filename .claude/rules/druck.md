@@ -15,3 +15,4 @@ paths:
 - **Running-Order-Blatt = LISTE** (`roBlatt`), leere Felder als Linie, Zeilenhöhe GEWICHTET (Umbau 0,62).
 - **`Element.append()` gibt `undefined` zurück:** erst füllen, dann anhängen.
 - **Blattkopf: `kopfAngaben(project)` (print.js)** liefert Ort, Adresse und Ansprechpartner (`.pr-head-a`, eine Zeile); **nie Kunde und Anfahrt** (Crew-Blatt). Bei Platzmangel schrumpft zuerst der Titel; Abschneiden prüft `verify-print.mjs` per `scrollWidth`.
+- **Ohne Anmeldung kein Blatt:** `ladePlan` zeigt die lokale Kopie nur mit gespeicherter Anmeldung desselben Nutzers (`bzp_auth`, `bzp_kopie_nutzer`) oder bei `bzp_live=1`, sonst «Bitte zuerst in der App anmelden.» Kein Netzaufruf: Drucken ohne Verbindung geht.

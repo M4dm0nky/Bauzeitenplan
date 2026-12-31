@@ -180,7 +180,7 @@ Programmpunkt trägt seine eigene Zeile, `lanes` ist immer 1: zwei gleichzeitige
 Dinge auf einer Bühne sind zwei Zeilen, keine Spuren. **Uhrzeit und Dauer stehen
 links vor dem Namen** (`bz-lab-zeit`/`bz-lab-dauer`, beide mit fester Breite und
 `tabular-nums`, damit die Namen auf einer Kante beginnen) — damit ist die
-Seitenspalte allein schon der Ablaufplan: `14:00 Uhr (30 min) CREUTZFELD & JAKOB`.
+Seitenspalte allein schon der Ablaufplan: `14:00 Uhr (30 min) GRUBENLICHT & FALK`.
 
 **Die Dauer in MINUTEN**, nicht in «0,5 h»: bei einem Ablauf zählt man Minuten.
 Ein Meilenstein bekommt einen Strich, keine Null. Im Bauzeitenplan wäre beides
@@ -278,7 +278,7 @@ heißt «plus fünf», dass es später wird.
 
 (2) wäre eine Lupe auf den Plan: man sähe, wo man im Ablauf steht, müsste die
 wirkliche Uhrzeit aber im Kopf addieren — und genau die will man am Pult ablesen
-(«wann geht SIDO auf die Bühne?»). (3) wirft den ursprünglichen Plan weg; ein
+(«wann geht KIMO auf die Bühne?»). (3) wirft den ursprünglichen Plan weg; ein
 Versatz ist eine Beobachtung über den Abend, keine Umplanung, und morgen früh wäre
 die Datei dauerhaft verschoben. Also (1): der **Ablauf** rutscht, die **Uhr** ist
 der feste Punkt, gegen den er überhaupt eine Aussage ist.
@@ -532,7 +532,7 @@ Spec: `docs/superpowers/specs/2026-11-23-online-mehrbenutzer-design.md` (freigeg
 - **E-5 O-4:** Die verify-Skripte seeden über `tools/pb-lokal.mjs` (startet die PocketBase-Binary headless auf freiem Port mit leerem Datenordner, legt Konten und Plan per API an, beendet sie). Die App nimmt `?api=<url>` nur an, wenn `location.hostname` `localhost` oder `127.0.0.1` ist.
 - **E-6 CORS** macht Traefik (Admin, Phase 1); lokal `serve --origins`. Kein CORS im Hook (Traefik hat ohnehin das letzte Wort).
 - **E-7 Undo patch-basiert** für alle Fälle (nicht nur online): ein Undo-Eintrag ist die Änderungsliste des Befehls; Undo wendet ihre Umkehrung auf den aktuellen Stand an. Weicht ein betroffener Datensatz inzwischen ab (fremde Änderung), liefert `undo()` `{ok:false, konflikt:[…]}` und die App fragt per `askDialog`.
-- **E-8 Einladung:** Datensatz `einladungen` mit `token` (32 Zeichen, vom Hook erzeugt), `ablauf` +14 Tage. Hook-Route `POST /api/bzp/einladung` (`{token, name, passwort}` ohne Konto, oder angemeldet nur `{token}`) legt Konto/Mitgliedschaft an und löscht die Einladung. Existiert das Konto beim Einladen schon, legt der Hook sofort die Mitgliedschaft an statt einer Einladung. Mail nur, wenn PocketBase SMTP hat (Live); sonst gibt die Antwort den Link zurück (Test).
+- **E-8 Einladung:** Datensatz `einladungen` mit `token` (32 Zeichen, vom Hook erzeugt), `ablauf` +14 Tage. Hook-Route `POST /api/bzp/einladung` (`{token, name, passwort}` ohne Konto, oder angemeldet nur `{token}`) legt Konto/Mitgliedschaft an und löscht die Einladung. Existiert das Konto beim Einladen schon, legt der Hook sofort die Mitgliedschaft an statt einer Einladung. Mail nur, wenn PocketBase SMTP hat (Live); sonst gibt die Antwort den Link zurück (Test). **Seit dem Sicherheits-Paket (Dezember 2026)** steht der Link bei aktivem SMTP nur in der Mail, siehe «Sicherheits-Paket».
 - **E-9 Seiten:** `login.html` (Anmelden, Passwort vergessen, Einladung annehmen, Passwort neu — per Query `?einladung=`/`?reset=`; später `?verify=` für die E-Mail-Bestätigung). Mitglieder-Verwaltung als Dialog in der App, Superadmin-Verwaltung als Dialog in der App (kein `admin.html`).
 - **E-10 Rollen-Info** für den Client: `rolleIn(plan, user, mitglieder)` → `{rolle:'superadmin'|'besitzer'|'produktionsleitung'|'bearbeiter'|'gewerkeleiter'|'betrachter', gewerke:[]}`.
 
@@ -551,9 +551,19 @@ Spec: `docs/superpowers/specs/2026-11-23-online-mehrbenutzer-design.md` (freigeg
 - **Offline nur Ansicht,** außer für den Chef (Abschnitt «Chef-Modus») — sonst nie Offline-Schreiben: Ohne Netz sperrt die App das Bearbeiten (Marke «Offline – nur Ansicht», nach 3 s entprellt), der Live-Monitor zeigt die lokale Kopie weiter. `print.html` liest diese Kopie, also vorher die App öffnen.
 - **`verify-sync` entfällt, die verify-Zahl ist zehn.** Der Plan sprach von «elf» (Zählfehler): acht bisherige Skripte (ohne `verify-sync`) plus `verify-pb-regeln` und `verify-mehrbenutzer`, dazu `tests/run.mjs`. `verify-mehrbenutzer` läuft allein (Last: zwei Browserkontexte gegen eine lokale PocketBase).
 - **`verify-browser --base` prüft nur Anmeldeseite und Weiterleitung.** Gegen eine echte Instanz gibt es kein Testkonto und es wird nichts angelegt; die Server-Seite prüft der Lesemodus `verify-pb-regeln.mjs --gegen <url>` (ohne Anmeldung, schreibt nie; mit `PB_SU_TOKEN` zusätzlich Rate Limits und Application URL).
-- **Mail auf Live offen, auf Test aus.** «Passwort vergessen» geht auf Test nie und auf Live erst, wenn der Admin Resend eingerichtet hat. Einladungen funktionieren per Link auch ohne Mail (E-8).
+- **Mail auf Live offen, auf Test aus.** «Passwort vergessen» geht auf Test nie und auf Live erst, wenn der Admin Resend eingerichtet hat. Einladungen funktionieren per Link auch ohne Mail (E-8), solange SMTP aus ist.
 - **Image aus Allowlist.** `Dockerfile` kopiert nur die ausgelieferten Dateien (`COPY` je Datei/Ordner), `.dockerignore` sperrt zusätzlich alles andere; `tests/run.mjs` prüft das gegen `HUELLE` (doppelte Absicherung gegen versehentlich ausgelieferte `docs/`, `tools/`, `pocketbase/`). nginx liefert Seiten, JS und CSS mit `no-cache` (Rückfrage per ETag), weil die Dateien `?v=` tragen, aber nicht fingerabdruck-benannt sind, und `sw.js` ohne jeden HTTP-Cache.
 - **Superuser und Superadmin sind zwei Dinge.** Superuser = PocketBase-Zugang des Admins/Marcos (`/_/`), Superadmin = Flag `users.superadmin` in der App. Das erste App-Konto legt Marco selbst mit `pocketbase/setup.mjs` an, nicht der Admin; Konten entstehen sonst nur über die Hook-Route (Einladung).
+
+## Sicherheits-Paket (Dezember 2026)
+
+- **Der Einladungslink geht nur an die eingeladene Person.** Wer einlädt, könnte mit dem Link sonst ein Konto auf eine fremde Adresse anlegen. Mit SMTP steht er nur in der Mail, das Feld `token` ist versteckt. Scheitert die Mail, wird die Einladung gelöscht und der Fehler gemeldet. **Restrisiko Test:** Dort ist Mail dauerhaft aus, der Link bleibt für die Einladenden sichtbar.
+- **Einladungen hängen an der einladenden Person** (`von`, setzt nur der Hook): Beim Annehmen muss sie den Plan noch leiten. Die Liste zeigt eine so verfallene Einladung weiter an; wer neu einladen will, zieht sie vorher zurück.
+- **Mails im Batch:** Die App lädt einzeln ein. Wer Einladungen per API im Batch anlegt, verschickt die Mail schon vor dem Ende der Transaktion; scheitert der Batch danach, ist der Link tot. Hingenommen.
+- **Migration 7 löscht offene Einladungen** statt sie zu übernehmen: Ihre Links sind den Einladenden schon bekannt.
+- **Plankopien gehören dem Konto** (`bzp_kopie_nutzer`). Dasselbe Konto findet seine Kopie nach abgelaufener Anmeldung wieder, ein anderes löscht sie. Beim ersten Start nach dem Update wird das Konto nur gemerkt, damit kein Chef seine Offline-Kopie verliert.
+- **Die Chef-Warteschlange `bzp_q_…` bleibt beim Kontowechsel stehen.** Sonst ginge Arbeit still verloren, nur weil sich jemand anderes anmeldet. Verworfen wird sie erst, wenn das andere Konto denselben Plan öffnet. Preis: Bis dahin sind diese Änderungen im Speicher des Browsers lesbar. Zweiter Preis: Ohne die Kopie baut «Als Datei sichern» (fremde Sperre nach dem Kontowechsel) auf dem Serverstand auf; Änderungen, die dort nicht mehr passen, fehlen in der Datei.
+- **Nur erfundene Namen im Repo.** Es ist öffentlich. Die Git-Historie enthält die alten Namen weiter (Entscheidung des Nutzers).
 
 ## Chef-Modus (Issue #15, offline weiterarbeiten)
 
@@ -1311,7 +1321,7 @@ füllt die Breite» ist eine Zusage, die bei jeder Breite gilt.
 ### Keine Platzhaltertexte in Freitextspalten.
 
 Ein «z. B. 2× Wedge» in siebzehn Zeilen
-sieht aus wie siebzehnmal eingetragener Inhalt; SIDOs echtes «1 Riser 2×1 m» war
+sieht aus wie siebzehnmal eingetragener Inhalt; KIMOs echtes «1 Riser 2×1 m» war
 darin nicht zu finden. Was die Spalte will, sagt ihre Überschrift.
 
 ### Das Running-Order-Blatt kennt den Abschnitt.

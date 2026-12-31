@@ -9,6 +9,7 @@
 import { VERSION } from './version.js';
 import { spanFehler, topoSort } from './schedule.js';
 import { RES_EINGEBAUT } from './res-katalog.js';
+import { resBereinigen } from './resources.js';
 import { artAusName, istPhasenArt, phasenFehler, phaseLabel } from './phasen.js';
 
 /**
@@ -32,6 +33,8 @@ export const SCHEMA_VERSION = 1;
 
 const K_INDEX = 'bzp_projects';
 const K_ACTIVE = 'bzp_active';
+const K_NUTZER = 'bzp_kopie_nutzer';   // Konto, dem die Server-Kopien gehören
+const K_CHEF = (id) => 'bzp_ck_' + id;   // Chef-Kopie je Plan (app.js)
 const K_PLAN = (id) => 'bzp_p_' + id;
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -164,19 +167,20 @@ export function migrate(plan) {
   // ERZEUGEND wie die Soundcheck-Migration — sie muss besonders sauber
   // einmalig sein: läuft NUR, solange `t.crew` noch da ist. Danach wird es
   // gelöscht, damit ein zweiter Durchlauf keine zweite Zuweisung anlegt.
+  for (const t of p.tasks) t.res = resBereinigen(t.res);
   if (p.tasks.some((t) => t.crew)) {
     if (!p.project.ressourcen.some((r) => r.id === 'crew')) {
       p.project.ressourcen.push({ id: 'crew', label: 'Crew', kind: 'personal' });
     }
     for (const t of p.tasks) {
       if (!t.crew) continue;
-      if (!Array.isArray(t.res)) t.res = [];
       if (!t.res.some((z) => z.rid === 'crew')) {
         t.res.push({ rid: 'crew', n: t.crew, von: null, bis: null });
       }
     }
   }
-  for (const t of p.tasks) delete t.crew;
+  // `crew` kann Text sein: die neue Zeile läuft durch dieselbe Bereinigung.
+  for (const t of p.tasks) { t.res = resBereinigen(t.res); delete t.crew; }
 
   // Eine eigene Bezeichnung, die so heißt wie eine eingebaute (gleiche Art,
   // Groß/Klein und Leerraum egal), geht in der eingebauten auf: Zuweisungen
@@ -193,7 +197,6 @@ export function migrate(plan) {
   if (umbenennen.size) {
     p.project.ressourcen = p.project.ressourcen.filter((r) => !umbenennen.has(r.id));
     for (const t of p.tasks) {
-      if (!Array.isArray(t.res)) continue;
       for (const z of t.res) if (umbenennen.has(z.rid)) z.rid = umbenennen.get(z.rid);
     }
   }
@@ -205,9 +208,8 @@ export function migrate(plan) {
     t.notes ??= '';
     // Personal & Maschinen: `res` ist der Bedarf, `bereitstellung` macht daraus
     // ein Angebot (der Pool, aus dem andere Vorgänge ihre Zuweisung nehmen).
-    if (!Array.isArray(t.res)) t.res = [];
     // Unbekannter Bedarfsstatus aus einem Import = angefragt (Feld fehlt).
-    for (const z of t.res) if (z) resStatusBereinigen(z);
+    for (const z of t.res) resStatusBereinigen(z);
     t.bereitstellung = !!t.bereitstellung;
     // Untervorgänge: parent = id des Elternvorgangs, sonst null. Altpläne ohne
     // das Feld sind reine top-level → voll abwärtskompatibel.
@@ -314,6 +316,19 @@ export function createRepo(storage) {
      *  aus der Fassung ohne Server: der gehört dem Nutzer und wird nie ungefragt gelöscht. */
     listServer() { return this.list().filter(istServerKopie); },
     listAlt() { return this.list().filter((x) => !istServerKopie(x)); },
+
+    /** Wem gehören die Server-Kopien in diesem Browser? '' = noch nicht gemerkt. */
+    kopienNutzer() { return lies(storage, K_NUTZER) || ''; },
+
+    /** Anmeldung auf einem geteilten Rechner: ein anderer Nutzer als bisher nimmt die Server-Kopien samt Chef-Kopie
+     *  (`bzp_ck_`) des vorigen weg. Die Warteschlange `bzp_q_` bleibt (ungesendete Änderungen des Chefs), alte lokale
+     *  Pläne auch. Ohne bisherigen Eintrag wird nur gemerkt: beim Update bleibt die Offline-Kopie stehen. Wirft nie. */
+    kopienFuer(userId) {
+      const bisher = this.kopienNutzer();
+      if (!userId || bisher === userId) return;
+      if (bisher) for (const x of this.listServer()) { this.remove(x.id); loesche(storage, K_CHEF(x.id)); }
+      try { storage.setItem(K_NUTZER, userId); } catch { /* Speicher gesperrt */ }
+    },
 
     save(plan, { remoteSha, server } = {}) {
       const id = plan.project.id;

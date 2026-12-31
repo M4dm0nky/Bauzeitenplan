@@ -30,8 +30,8 @@ statt still zu überschreiben.
 *Produktionsleitung* (alles im Plan, Mitglieder einladen, Bedarf bestätigen) ·
 *Bearbeiter* (alles bearbeiten) · *Gewerkeleiter* (nur Vorgänge der eigenen
 Gewerke) · *Betrachter* (nur ansehen). Die Rechte erzwingt der Server; die App
-blendet nur vorab aus. Im Projektmenü: «Mitglieder…» (einladen per E-Mail oder
-Link, Rolle und Gewerke ändern, entfernen) und «Verwaltung…» (Superadmin: wer
+blendet nur vorab aus. Im Projektmenü: «Mitglieder…» (einladen per E-Mail,
+ohne Mailversand per Link, Rolle und Gewerke ändern, entfernen) und «Verwaltung…» (Superadmin: wer
 darf Pläne anlegen, alle Pläne).
 
 **Offline ist nur Ansicht, außer im Chef-Modus (siehe unten).** Ohne Netz sperrt die App das Bearbeiten («📡 Offline –
@@ -41,10 +41,11 @@ offline. Auch ein Start ohne Netz (oder bei gestörtem Server) zeigt die lokale
 Kopie, sofern es eine gibt. Der **Live-Monitor** (Live-Modus mit aktivem Projekt)
 öffnet ohne Dialog und zeigt bei abgelaufener Anmeldung die lokale Kopie weiter.
 Meldest du dich selbst ab, löscht die App die lokalen Kopien der Server-Pläne, auch in einem zweiten
-Tab desselben Browsers. Ein Fehler des Servers (5xx, 429, kein JSON) nimmt
+Tab desselben Browsers. Meldet sich nach abgelaufener Anmeldung jemand anderes an, löscht sie die Kopien des
+Vorgängers ebenfalls. Ein Fehler des Servers (5xx, 429, kein JSON) nimmt
 Änderungen nie zurück: sie bleiben offen und gehen später raus. Löschen darf einen
 Plan nur der Besitzer oder der Superadmin. **`print.html` liest diese lokale Kopie** — vor dem Drucken also
-die App einmal öffnen.
+anmelden und die App einmal öffnen (danach geht es auch ohne Netz).
 
 **Chef-Modus: alleine ändern, auch ohne Netz.** Die Produktionsleitung (und der
 Besitzer) schaltet in der Kopfzeile «👑 CHEF» ein. Ab dann ändert nur noch sie den
@@ -106,9 +107,9 @@ Seitenspalte ist damit allein schon der Ablaufplan.
 
 ```
 12:00  DOORS
-14:00  CREUTZFELD & JAKOB
+14:00  GRUBENLICHT & FALK
 14:30  Changeover
-14:40  OLLI BANJO
+14:40  TIMO WIMPEL
 ```
 
 Bühnen legst du an wie ein Gewerk (`+ Bühne`), benennst und sortierst sie genauso.
@@ -182,7 +183,7 @@ steht dieselbe Bedienung hinten in der Spalte *Ressourcen*.
 Bedarfs — «10 Stagehands, 08:00–22:00», ohne eigene Funktion im Ablauf. Dagegen
 rechnen die beiden Reiter **Personalbedarf** und **Maschinenbedarf** (neben
 Gantt und Tabelle): je Bezeichnung, je Stunde oder Tag, bereitgestellt · belegt
-· frei. Stehen zehn Stagehands am Nachmittag bereit und braucht SIDO um 20 Uhr
+· frei. Stehen zehn Stagehands am Nachmittag bereit und braucht KIMO um 20 Uhr
 sechs davon, zeigt der Reiter genau dort «+4» — der Rest deines Pools.
 
 **Running-Order-Blatt:** Unter *Drucken → Running Order* kommt ein A3 quer je Tag
@@ -226,7 +227,7 @@ Klick eine Minute. Daneben die Aussage im Klartext, «5 Min Delay» in Rot,
 
 **Der Ablauf rutscht, die Uhr bleibt stehen.** Balken, Beschriftungen und Pfeile
 wandern nach rechts; Achse, Ticks und Jetzt-Linie stehen auf der echten Zeit. So
-liest du an der Achse ab, wann SIDO **wirklich** auf die Bühne geht, statt es im
+liest du an der Achse ab, wann KIMO **wirklich** auf die Bühne geht, statt es im
 Kopf zu addieren — und in der Seitenspalte steht dieselbe verschobene Uhrzeit.
 Der gerechnete Verzug zieht deine Ansage ab: aus «+10 Min» wird bei 5 Minuten
 Ansage «+5 Min».

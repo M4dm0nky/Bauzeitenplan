@@ -1,4 +1,4 @@
-import { ressourcen, resGruppen, resLabel, resKind, deckung, zaehltAlsDeckung, bedarfsRaster, offeneBedarfe, genutzteRessourcen, rasterGrenzen, scheibeIndex } from '../js/resources.js';
+import { ressourcen, resGruppen, resLabel, resKind, deckung, zaehltAlsDeckung, bedarfsRaster, offeneBedarfe, genutzteRessourcen, rasterGrenzen, scheibeIndex, resAnzahl } from '../js/resources.js';
 import { toMin } from '../js/schedule.js';
 import { RES_EINGEBAUT, RES_KATEGORIEN } from '../js/res-katalog.js';
 import { createStore } from '../js/store.js';
@@ -77,15 +77,15 @@ test('Bereitstellung zählt als verfügbar, ein normaler Vorgang als Bedarf', ()
   const s = state();
   const pool = { id: 'p', bereitstellung: true, start: '2026-08-30T08:00', end: '2026-08-30T22:00',
     res: [{ rid: 'stagehand', n: 10, von: null, bis: null }] };
-  const sido = { id: 'sido', bereitstellung: false, start: '2026-08-30T20:00', end: '2026-08-30T21:00',
+  const kimo = { id: 'kimo', bereitstellung: false, start: '2026-08-30T20:00', end: '2026-08-30T21:00',
     res: [{ rid: 'stagehand', n: 6, von: null, bis: null }] };
-  const raster = bedarfsRaster([pool, sido], ressourcen(s, 'personal').filter((r) => !r.eingebaut),
+  const raster = bedarfsRaster([pool, kimo], ressourcen(s, 'personal').filter((r) => !r.eingebaut),
     { kind: 'personal', von: toMin('2026-08-30T08:00'), bis: toMin('2026-08-30T22:00'), schritt: 60 });
   const row = raster.find((r) => r.rid === 'stagehand');
   const i20 = (toMin('2026-08-30T20:00') - toMin('2026-08-30T08:00')) / 60;
   assert.equal(row.slots[i20].verfuegbar, 10);
   assert.equal(row.slots[i20].bedarf, 6);
-  assert.equal(row.slots[i20].frei, 4);   // genau das SIDO-Beispiel aus dem Auftrag
+  assert.equal(row.slots[i20].frei, 4);   // genau das KIMO-Beispiel aus dem Auftrag
 });
 test('Überbuchung ergibt eine negative Frei-Zahl', () => {
   const s = state();
@@ -353,6 +353,19 @@ test('genutzteRessourcen: nur Bezeichnungen mit Zuweisung (Bedarf oder Bereitste
   ];
   assert.deepEqual(genutzteRessourcen(t, list).map((r) => r.id), ['a', 'b']);
   assert.deepEqual(genutzteRessourcen([], list), []);
+});
+
+console.log('\nRessourcen: Anzahl');
+test('resAnzahl: positive ganze Zahl bleibt, alles andere wird 1', () => {
+  assert.equal(resAnzahl(3), 3);
+  assert.equal(resAnzahl('4'), 4);
+  for (const n of [0, -2, 1.5, NaN, null, undefined, {}, '', '<img src=x onerror="window.__xss=1">']) assert.equal(resAnzahl(n), 1);
+});
+test('bedarfsRaster rechnet eine Text-Anzahl als 1 (keine Verkettung)', () => {
+  const t = { id: 'x', start: '2026-07-13T08:00', end: '2026-07-13T10:00', res: [{ rid: 'rigger', n: '<img src=x onerror="window.__xss=1">' }] };
+  const von = toMin('2026-07-13T08:00');
+  const [row] = bedarfsRaster([t], [{ id: 'rigger', label: 'Rigger' }], { von, bis: von + 120, schritt: 60 });
+  assert.deepEqual(row.slots.map((s) => s.bedarf), [1, 1]);
 });
 
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);

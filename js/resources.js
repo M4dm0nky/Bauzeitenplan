@@ -20,6 +20,14 @@ import { RES_KATEGORIEN, RES_EINGEBAUT } from './res-katalog.js';
 
 export const RES_KINDS = [['personal', 'Personal'], ['maschine', 'Maschine']];
 
+/** Anzahl einer Zuweisung: positive ganze Zahl, sonst 1 (die Zeile gibt es ja). */
+export const resAnzahl = (n) => { const z = Number(n); return Number.isInteger(z) && z > 0 ? z : 1; };
+
+/** `t.res` aus fremden Daten (Server, Import): nur Objekte mit Text-`rid`, `n` als Zahl (wie resGueltig, pb_hooks/hilfen.js). */
+export const resBereinigen = (res) => (Array.isArray(res) ? res : [])
+  .filter((z) => z && typeof z === 'object' && !Array.isArray(z) && typeof z.rid === 'string')
+  .map((z) => ({ ...z, n: resAnzahl(z.n) }));
+
 const eigeneKat = (kind) => (kind === 'maschine' ? 'eigene-m' : 'eigene-p');
 
 /** Alle Ressourcen einer Art: erst die eingebauten (Katalog), dann die eigenen
@@ -209,10 +217,10 @@ export function bedarfsRaster(tasks, resList, { kind, von, bis, schritt = 60 } =
       // Ende exklusiv: b selbst gehört noch nicht in die Scheibe
       const i1 = grenzen ? scheibeBis(b) : Math.min(n - 1, Math.ceil((b - von) / schritt) - 1);
       for (let i = i0; i <= i1; i++) {
-        if (t.bereitstellung) row.slots[i].verfuegbar += z.n;
+        if (t.bereitstellung) row.slots[i].verfuegbar += resAnzahl(z.n);
         else {
-          row.slots[i].bedarf += z.n;
-          if (z.status === 'bestaetigt') row.slots[i].bestaetigt += z.n;
+          row.slots[i].bedarf += resAnzahl(z.n);
+          if (z.status === 'bestaetigt') row.slots[i].bestaetigt += resAnzahl(z.n);
         }
       }
     }

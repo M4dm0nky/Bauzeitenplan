@@ -409,7 +409,7 @@ export function createTable(root, { store, onConflicts, onHinweis, onGewerkAnleg
       //
       // OHNE Platzhaltertext. Ein «z. B. 2× Wedge» in siebzehn Zeilen sieht aus
       // wie siebzehnmal eingetragener Inhalt — auf dem ersten Probebild war
-      // SIDOs echtes «1 Riser 2×1 m» zwischen den Beispielen nicht zu finden.
+      // KIMOs echtes «1 Riser 2×1 m» zwischen den Beispielen nicht zu finden.
       // Was die Spalte will, sagt ihre Überschrift.
       for (const [feld, cls, aria] of [
         ['kontakt', 'c-kon', 'Kontakt'],

@@ -2070,5 +2070,29 @@ test('I7: die Leitung bekommt den Status beim Undo zurück (Option aus)', () => 
   assert.equal(taskById(s, 'a').res[0].status, 'bestaetigt');
 });
 
+console.log('\nres-Anzahl aus fremden Daten');
+const boese = () => {
+  const s = seed();
+  s.tasks[0].res = [null, 'quatsch', [], { rid: 'crew', n: '<img src=x onerror="window.__xss=1">' }];
+  s.tasks[1].res = 'kein Feld';
+  return s;
+};
+const sauber = (s) => {
+  assert.deepEqual(taskById(s, 'a').res, [{ rid: 'crew', n: 1 }]);
+  assert.deepEqual(taskById(s, 'b').res, []);
+  assert.equal(s.dirty, false);
+  assert.equal(s.canUndo, false);
+};
+test('createStore bereinigt res, ohne Undo-Eintrag', () => { sauber(createStore(boese())); });
+test('replace bereinigt res', () => { const s = createStore(seed()); s.replace(boese()); sauber(s); });
+test('applyRemote bereinigt res; gemeldet wird nur als «remote»', () => {
+  const s = createStore(seed());
+  const quellen = [];
+  s.subscribe((_, info) => quellen.push(info.quelle));
+  s.applyRemote(boese());
+  sauber(s);
+  assert.deepEqual(quellen, ['remote']);
+});
+
 console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen\n`);
 process.exit(fail ? 1 : 0);

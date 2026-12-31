@@ -5,6 +5,12 @@ nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
 ## Unveröffentlicht
 
+- **Sicherheit (Bedarf):** Die Anzahl im Bedarf ist überall eine positive ganze Zahl: beim Laden, beim Import, bei fremden Änderungen (`resBereinigen`) und am Server (Hook, HTTP 400). Kennzahlen und Legende entstehen nur noch aus `el()` + Text; `tests/run.mjs` sperrt `innerHTML` & Co. in `js/`.
+- **Sicherheit (Einladungen):** Der Einladungslink steht bei eingeschaltetem Mailversand nur noch in der Mail, nicht mehr im Dialog. Einladungen verfallen, wenn die einladende Person die Leitung verliert. Wer schon ein Konto hat und direkt hinzugefügt wird, bekommt eine Hinweis-Mail. **Server-Teil: der Admin muss Migration `1700000007_sicherheit.js` und beide Hooks einspielen** (`docs/admin-auftrag-sicherheit.md`), erst danach die App ausliefern. Offene alte Einladungen werden dabei gelöscht.
+- **Datenschutz (geteilter Rechner):** Lokale Plankopien gehören dem Konto. Meldet sich jemand anderes an, löscht die App die Kopien des Vorgängers. `print.html` zeigt eine Kopie nur dem angemeldeten Nutzer oder am Live-Monitor. Ungesendete Chef-Änderungen bleiben erhalten.
+- **Datenschutz (Repo):** Testpläne, Tests und Doku enthalten nur noch erfundene Personen, Firmen und Künstler.
+- **Prüfung:** `verify-pb-regeln` (`DATEN`, `MIGRATION7`, `EINLADUNG`), `verify-mehrbenutzer` (`MITGLIEDER`, `KOPIEN`), `verify-edit` und Unit-Tests.
+
 ## 1.2.0 — 2026-12-02 — Chef-Modus: Plan sperren, offline weiterarbeiten
 
 - **Neu (Chef-Modus, Issue #15):** Die Produktionsleitung (und der Besitzer) kann einen Plan sperren: «👑 CHEF» in der Kopfzeile, danach ändert nur sie den Plan, alle anderen sehen ihn («🔒 Gesperrt – <Name> bearbeitet»). **Der Server setzt das durch** (`plaene.chef`/`chef_seit`, Migration `1700000006_chef.js` + Hooks, HTTP 423 «Plan gesperrt (Chef-Modus)», auch für den Superadmin). **Server-Teil: der Admin muss Migration und Hooks einspielen** (`docs/admin-auftrag-online-phase2.md`, Nachtrag «Chef-Modus»), erst danach die App ausliefern. Einschalten und Beenden nur mit Verbindung; der Superadmin löst eine fremde Sperre unter «Verwaltung…».
@@ -627,7 +633,7 @@ Klartext — «5 Min Delay» in Rot, «3 Min vor Plan» in Grün.
 
 **Der Ablauf rutscht, die Uhr bleibt stehen.** Balken, Beschriftungen und Pfeile
 wandern; Achse, Ticks und JETZT-Linie stehen auf der echten Zeit. Nur so liest
-man an der Achse ab, wann SIDO wirklich auf die Bühne geht, statt es im Kopf zu
+man an der Achse ab, wann KIMO wirklich auf die Bühne geht, statt es im Kopf zu
 addieren. Die Uhrzeiten in der Showablauf-Seitenspalte, im Tooltip und in der
 Live-Kopfzeile wandern mit — stünde links «20:00 Uhr» neben einem Balken auf
 20:05, widerspräche sich das Blatt selbst.
@@ -747,7 +753,7 @@ niemand, und der Nachmittag ließ sich damit nicht planen.
   ⌘Z. In der Setup-Liste steht er danach wie jeder andere Eintrag.
 - **Vorgabe: an den letzten Setup-Eintrag des Tages anschließen**, sonst 08:00.
   Die erste Fassung setzte ihn eine Stunde vor den Act — im Bild stand dann
-  «19:40 Soundcheck SIDO», und ein Soundcheck läuft nun mal nachmittags.
+  «19:40 Soundcheck KIMO», und ein Soundcheck läuft nun mal nachmittags.
 - **Den Act löschen nimmt den Soundcheck mit.** Sonst bliebe eine Waise mit toter
   Zuordnung zurück; ein ⌘Z holt beides zusammen zurück.
 - **Migration:** eine alte Soundcheck-Zeit wird beim Laden zu einem
@@ -964,7 +970,7 @@ ohne die Tinte mitzurechnen, erfährt es sofort.
   Abend von zehn Stunden ist es genau richtig. Wer im Showablauf weit
   herauszoomt, bekommt wieder die normale Staffel.
 - **Die Dauer steht in Minuten neben der Uhrzeit:**
-  `14:00 Uhr  (30 min)  CREUTZFELD & JAKOB`. Bei einem Ablauf zählt man in
+  `14:00 Uhr  (30 min)  GRUBENLICHT & FALK`. Bei einem Ablauf zählt man in
   Minuten, nicht in «0,5 h». Ein Meilenstein hat keine Dauer und sagt das mit
   einem Strich, statt eine Null zu behaupten.
 - **Die Seitenspalte ist im Showablauf breiter** (390 statt 296 px). Dort stehen
@@ -975,7 +981,7 @@ ohne die Tinte mitzurechnen, erfährt es sofort.
   wegzudrücken:
 
   ```
-  14:00 Uhr  OLLI BANJO
+  14:00 Uhr  TIMO WIMPEL
   (30 min)
   ```
 
@@ -1178,9 +1184,9 @@ Seite ist eine reine GitHub-Pages-Auslieferung ohne Nutzerverwaltung; damit ist
 - Neu gegenüber dem zwischenzeitlichen V06-Stand: **CCTV** (Aufbau 27.08.,
   Abbau 31.08.), **CATERING ASSISTANT** an beiden Showtagen, eine zusätzliche
   **Container-Anlieferung am 22.08.**, und die in V06 durchgestrichene Zeile
-  **„SHOWCREW SIDO complete audio"** steht in V07 regulär drin. Die
+  **„SHOWCREW KIMO voller klang"** steht in V07 regulär drin. Die
   Wasserversorgung rückt auf den 21.08., „Einrichten Crew Catering Zelt" auf den
-  24.08. Der Sanitätsdienst hat jetzt fast überall echte Zeiten (Pandemedics)
+  24.08. Der Sanitätsdienst hat jetzt fast überall echte Zeiten (Medizentro)
   statt Schätzungen.
 - Container- und Kabinenzeilen drucken in V07 die komplette Stückliste in die
   Spalte „Aktion". Als Balkenbeschriftung wäre das unbrauchbar: der **Titel trägt
@@ -1351,7 +1357,7 @@ Erste benannte Version. Der Stand, mit dem du arbeiten kannst.
 
 **Vorlagen**
 - Festival (ausgearbeitet), Tour, Corporate, Messe (Gerüste), leer
-- AnnenMayKantereit Outdoor Singleshow als importierbare JSON
+- WinterMoosKapelle Outdoor Singleshow als importierbare JSON
 
 **Grundlage**
 - Kein Build-Step, ES-Module, GitHub Pages

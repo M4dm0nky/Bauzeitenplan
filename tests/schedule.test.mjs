@@ -390,7 +390,7 @@ test('ein Vorgang mitten am Tag bleibt unangetastet', () => {
 });
 
 test('was in die Nacht läuft, wird rechts angeschnitten', () => {
-  // HELFER tse am 30.08.: 22:00 bis 04:00 am Folgetag
+  // HELFER lvm am 30.08.: 22:00 bis 04:00 am Folgetag
   const r = tagesScheiben([ts('a', '2026-08-30T22:00', '2026-08-31T04:00')], TAG);
   assert.equal(r[0].von, A + 22 * 60);
   assert.equal(r[0].bis, A + 1440, 'endet an der Blattkante');

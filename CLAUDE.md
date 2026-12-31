@@ -29,7 +29,7 @@ node tools/verify-mehrbenutzer.mjs  # Anmeldung, Rollen, Realtime, Offline, Mitg
 
 ## Deploy und Version
 
-**Test:** `git push origin main` → GitHub Pages (~1 Min.). **Live:** `git push origin live` → Coolify baut das `Dockerfile` (nginx); Migrationen/Hooks spielt nur der Admin ein (`docs/admin-auftrag-online-phase2.md`).
+**Test:** `git push origin main` → GitHub Pages (~1 Min.). **Live:** `git push origin live` → Coolify baut das `Dockerfile` (nginx); Migrationen/Hooks spielt nur der Admin ein (`docs/admin-auftrag-*.md`).
 
 Danach prüfen: `node tools/verify-browser.mjs --base <url>` (nur Anmeldeseite + Weiterleitung), `node tools/verify-pb-regeln.mjs --gegen <api-url>`.
 
@@ -65,6 +65,7 @@ Details je Thema in `.claude/rules/` (Frontmatter `paths:`); dort stehen die Reg
 - Themes, Gewerk-Farben, Farbplätze: `.claude/rules/themes-farben.md`
 - Tabelle, Schiene, Einrichten, Knopfzahl: `.claude/rules/tabelle-einrichten.md`
 - Server, Rollen, Senden, Offline, Service Worker: `.claude/rules/server-offline.md`
+- Lokale Plankopien, Kontowechsel: `.claude/rules/plankopien.md`
 - Auslieferung, Admin-Auftrag, Chef-Modus (Server, Sperre): `.claude/rules/server-admin.md`
 - Chef-Modus im Client (Knopf, Sperre, offline weiterarbeiten, dauerhafte Warteschlange): `.claude/rules/chef-modus.md`
 - Personal, Maschinen, Bereitstellung, Bedarf, `crew`: `.claude/rules/personal-maschinen.md`
