@@ -1,3 +1,5 @@
+# Überall LF, auch unter Windows: Tests messen Zeichen, der Admin vergleicht sha256 der Hook-Dateien
+* text=auto eol=lf
 # Binaries und generierte Dateien nicht als Text diffen
 tools/.pb/** binary
 *.zip binary

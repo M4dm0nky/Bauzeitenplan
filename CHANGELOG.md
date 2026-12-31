@@ -5,6 +5,8 @@ nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
 ## Unveröffentlicht
 
+## 1.3.0 — 2026-12-31 — Sicherheits-Paket
+
 - **Sicherheit (Bedarf):** Die Anzahl im Bedarf ist überall eine positive ganze Zahl: beim Laden, beim Import, bei fremden Änderungen (`resBereinigen`) und am Server (Hook, HTTP 400). Kennzahlen und Legende entstehen nur noch aus `el()` + Text; `tests/run.mjs` sperrt `innerHTML` & Co. in `js/`.
 - **Sicherheit (Einladungen):** Der Einladungslink steht bei eingeschaltetem Mailversand nur noch in der Mail, nicht mehr im Dialog. Einladungen verfallen, wenn die einladende Person die Leitung verliert. Wer schon ein Konto hat und direkt hinzugefügt wird, bekommt eine Hinweis-Mail. **Server-Teil: der Admin muss Migration `1700000007_sicherheit.js` und beide Hooks einspielen** (`docs/admin-auftrag-sicherheit.md`), erst danach die App ausliefern. Offene alte Einladungen werden dabei gelöscht.
 - **Datenschutz (geteilter Rechner):** Lokale Plankopien gehören dem Konto. Meldet sich jemand anderes an, löscht die App die Kopien des Vorgängers. `print.html` zeigt eine Kopie nur dem angemeldeten Nutzer oder am Live-Monitor. Ungesendete Chef-Änderungen bleiben erhalten.
