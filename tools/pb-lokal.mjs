@@ -58,12 +58,12 @@ async function http(url, { method = 'GET', body, token, timeout = 15000 } = {}) 
 
 // rateLimits: true schaltet NACH den Migrationen die PB-Standard-Rate-Limits ein (wie auf TEST/LIVE nach dem Deploy);
 // ohne die Option bleibt `enabled` aus (so laufen alle anderen Prüfungen).
-export async function startePb({ port, origins = '', appUrl = 'http://localhost:8080', rateLimits = false } = {}) {
+export async function startePb({ port, origins = '', appUrl = 'http://localhost:8080', rateLimits = false, migrationsDir = join(WURZEL, 'pocketbase', 'pb_migrations') } = {}) {
   const exe = await ensureBinary();
   port = port || await freierPort();
   const dir = mkdtempSync(join(tmpdir(), 'bzp-pb-'));
   const admin = { email: 'admin@bzp.test', passwort: randomBytes(12).toString('hex') };
-  const gemeinsam = ['--dir', dir, '--hooksDir', join(WURZEL, 'pocketbase', 'pb_hooks'), '--migrationsDir', join(WURZEL, 'pocketbase', 'pb_migrations'), '--automigrate=false'];
+  const gemeinsam = ['--dir', dir, '--hooksDir', join(WURZEL, 'pocketbase', 'pb_hooks'), '--migrationsDir', migrationsDir, '--automigrate=false'];
   // Migrationen laufen schon beim ersten Start/Superuser-Befehl; Fehler sofort sichtbar machen
   try {
     execFileSync(exe, ['superuser', 'upsert', admin.email, admin.passwort, ...gemeinsam], { stdio: 'pipe', timeout: 30000 });
@@ -74,37 +74,54 @@ export async function startePb({ port, origins = '', appUrl = 'http://localhost:
   // --hooksWatch=false: Dropbox/Editor berühren Dateien, ein Neustart mitten im Lauf wäre fatal
   const args = ['serve', '--http', `127.0.0.1:${port}`, '--hooksWatch=false', ...gemeinsam];
   if (origins) args.push('--origins', origins);
-  const proc = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-  let log = '';
-  proc.stdout.on('data', (d) => { log += d; log = log.slice(-6000); });
-  proc.stderr.on('data', (d) => { log += d; log = log.slice(-6000); });
+  let proc, log = '';
+  const starte = () => {
+    proc = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    proc.stdout.on('data', (d) => { log += d; log = log.slice(-6000); });
+    proc.stderr.on('data', (d) => { log += d; log = log.slice(-6000); });
+  };
+  starte();
   const url = `http://127.0.0.1:${port}`;
   let beendet = false;
   // Auch bei Absturz/Abbruch des Skripts (z. B. geschlossene Pipe) keinen Server zurücklassen
   const aufraeumen = () => { try { proc.kill('SIGKILL'); } catch { /* weg */ } try { rmSync(dir, { recursive: true, force: true }); } catch { /* weg */ } };
   process.once('exit', aufraeumen);
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(sig, () => { aufraeumen(); process.exit(130); });
+  const halt = async () => {
+    if (proc.exitCode !== null) return;
+    const ende = new Promise((r) => proc.once('exit', r));
+    proc.kill('SIGTERM');
+    const t = setTimeout(() => proc.kill('SIGKILL'), 5000);
+    await ende; clearTimeout(t);
+  };
   const stop = async () => {
     if (!beendet) {
       beendet = true;
-      if (proc.exitCode === null) {
-        const ende = new Promise((r) => proc.once('exit', r));
-        proc.kill('SIGTERM');
-        const t = setTimeout(() => proc.kill('SIGKILL'), 5000);
-        await ende; clearTimeout(t);
-      }
+      await halt();
       rmSync(dir, { recursive: true, force: true });
     }
   };
-  try {
+  const bereit = async () => {
     const bis = Date.now() + 20000;
-    let ok = false;
     while (Date.now() < bis) {
       if (proc.exitCode !== null) throw new Error('PocketBase beendet: ' + log.slice(-800));
-      try { if ((await http(url + '/api/health', { timeout: 1000 })).status === 200) { ok = true; break; } } catch { /* noch nicht da */ }
+      try { if ((await http(url + '/api/health', { timeout: 1000 })).status === 200) return; } catch { /* noch nicht da */ }
       await new Promise((r) => setTimeout(r, 150));
     }
-    if (!ok) throw new Error('PocketBase /api/health nach 20 s nicht erreichbar: ' + log.slice(-800));
+    throw new Error('PocketBase /api/health nach 20 s nicht erreichbar: ' + log.slice(-800));
+  };
+  // Server anhalten, CLI-Befehl auf denselben Daten ausführen (z. B. «migrate up»), neu starten. Rückgabe: Ausgabe.
+  // Der Start spielt alle Migrationen im Ordner ein: nach «down» nimmt `dazwischen` die Datei vorher heraus.
+  const neustart = async (befehl, dazwischen) => {
+    await halt();
+    const aus = execFileSync(exe, [...befehl, ...gemeinsam], { input: 'y\n', stdio: ['pipe', 'pipe', 'pipe'], timeout: 30000 }).toString();
+    dazwischen?.();
+    starte();
+    await bereit();
+    return aus;
+  };
+  try {
+    await bereit();
     const auth = await http(url + '/api/collections/_superusers/auth-with-password', { method: 'POST', body: { identity: admin.email, password: admin.passwort } });
     if (!auth.ok) throw new Error('Superuser-Anmeldung fehlgeschlagen: ' + JSON.stringify(auth.body));
     const suToken = auth.body.token;
@@ -119,7 +136,7 @@ export async function startePb({ port, origins = '', appUrl = 'http://localhost:
       const p = await su('PATCH', '/api/settings', { rateLimits: { enabled: true, rules: rl.rules } });
       if (!p.ok) throw new Error('rateLimits einschalten fehlgeschlagen: ' + JSON.stringify(p.body));
     }
-    return { url, stop, admin, su, log: () => log };
+    return { url, stop, neustart, admin, su, log: () => log };
   } catch (e) { await stop(); throw e; }
 }
 

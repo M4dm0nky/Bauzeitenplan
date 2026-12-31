@@ -245,7 +245,7 @@ export function openMitglieder(opt) {
       else {
         hinweis = ''; geaendert = true;
         if (r.daten?.direkt) toast(p.email + ' ist jetzt Mitglied.');
-        else if (r.daten?.link) letzterLink = { email: p.email, link: String(r.daten.link), mail: !!r.daten.mail };
+        else if (r.daten?.link || r.daten?.mail) letzterLink = { email: p.email, link: r.daten.link ? String(r.daten.link) : '' };
         else { hinweis = 'Unerwartete Antwort des Servers.'; }
       }
       await neuZeichnen();
@@ -259,7 +259,9 @@ export function openMitglieder(opt) {
 
   function linkFeld(l) {
     const w = el('div', 'mg-link');
-    w.append(el('p', 'dlg-sub', 'Einladung für ' + l.email + ' angelegt. ' + (l.mail ? 'Eine E-Mail ist unterwegs; den Link kannst du auch selbst schicken.' : 'Schick ihr oder ihm diesen Link (14 Tage gültig):')));
+    // Mit Mailversand kennt nur die eingeladene Person den Link
+    if (!l.link) { w.append(el('p', 'dlg-sub', 'Einladung an ' + l.email + ' ist per E-Mail unterwegs (14 Tage gültig).')); return w; }
+    w.append(el('p', 'dlg-sub', 'Einladung für ' + l.email + ' angelegt. Schick ihr oder ihm diesen Link (14 Tage gültig):'));
     const inp = el('input', 'mg-feld mg-link-feld'); inp.readOnly = true; inp.value = l.link; inp.id = 'mg-link';
     inp.setAttribute('aria-label', 'Einladungslink');
     const kop = knopf('Kopieren', 'btn-p'); kop.id = 'mg-kopieren';

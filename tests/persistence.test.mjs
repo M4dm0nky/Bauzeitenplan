@@ -831,7 +831,7 @@ console.log('\nres-Anzahl beim Import');
 test('migrate macht aus einer Text-Anzahl eine Zahl und wirft Nicht-Objekte weg', () => {
   const p = plan();
   delete p.tasks[0].crew;
-  p.tasks[0].res = [null, 'quatsch', 7, [], { rid: 'rigger', n: '<img src=x onerror="window.__xss=1">' }, { rid: 'stagehand', n: 3 }];
+  p.tasks[0].res = [null, 'quatsch', 7, [], { n: 2 }, { rid: 5, n: 2 }, { rid: 'rigger', n: '<img src=x onerror="window.__xss=1">' }, { rid: 'stagehand', n: 3 }];
   const res = migrate(p).tasks[0].res;
   assert.deepEqual(res.map((z) => z.n), [1, 3]);
 });

@@ -6,7 +6,11 @@
 // PB_SU_TOKEN (Superuser-Token, nie im Repo) zusätzlich die Einstellungen (appURL, Rate Limits).
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, copyFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createServer as tcpServer } from 'node:net';
 import { isDeepStrictEqual } from 'node:util';
 import { startePb, kontoAnlegen, anmelden as anmeldenRoh } from './pb-lokal.mjs';
 import { smtpEmpfaenger, qp } from './smtp-fang.mjs';
@@ -403,27 +407,50 @@ async function EINLADUNG(pb) {
   const { k } = await grundaufbau(pb);
   const inv = (n, body) => api(pb, k[n].token, 'POST', '/api/collections/einladungen/records', { plan_id: 'planA', rolle: 'gewerkeleiter', gewerke: ['g1'], ...body });
   const nimm = (body, token) => api(pb, token || null, 'POST', '/api/bzp/einladung', body);
+  const tokenAus = (r) => { try { return new URL(r.body.link).searchParams.get('einladung'); } catch { return 'kein-link'; } };
   const e1 = await inv('pl', { email: 'Neu@BZP.test' });
+  ok(e1.ok && !('token' in e1.body) && e1.body.mail === false && !!e1.body.id, 'SMTP aus: Antwort mit id und Link, ohne Feld token', JSON.stringify(e1.body));
   ok(e1.ok && /^http:\/\/localhost:8080\/login\.html\?einladung=[A-Za-z0-9]{32}$/.test(e1.body.link || ''), 'pl lädt neue Adresse ein → Link mit APP_URL und 32-Zeichen-Token', JSON.stringify(e1.body));
   const stored = (await pb.su('GET', '/api/collections/einladungen/records')).body.items[0];
-  ok(stored && stored.email === 'neu@bzp.test' && stored.token === e1.body.token, 'E-Mail klein gespeichert, Token gesetzt', JSON.stringify(stored));
+  const t1 = tokenAus(e1);
+  ok(stored && stored.email === 'neu@bzp.test' && stored.token === t1 && t1.length === 32, 'E-Mail klein gespeichert, Token gesetzt', JSON.stringify(stored));
+  ok(stored.von === k.pl.id, 'von = Einladende/r (setzt der Hook)', JSON.stringify(stored.von));
+  const umweg = `/api/collections/plaene/records?filter=${encodeURIComponent('@collection.einladungen.token ?~ "' + t1.slice(0, 4) + '"')}`;
+  for (const n of ['pl', 'plmit', 'super']) {
+    const liste = await api(pb, k[n].token, 'GET', '/api/collections/einladungen/records');
+    const eins = await api(pb, k[n].token, 'GET', `/api/collections/einladungen/records/${stored.id}`);
+    ok(liste.ok && eins.ok && liste.body.totalItems >= 1 && !JSON.stringify([liste.body, eins.body]).includes(t1) && !('token' in eins.body), `${n}: Liste und Einzelabruf ohne Token`, JSON.stringify(eins.body));
+    const f = await api(pb, k[n].token, 'GET', `/api/collections/einladungen/records?filter=${encodeURIComponent('token~"' + t1.slice(0, 4) + '"')}`);
+    ok(f.status >= 400 || f.body.totalItems === 0, `${n}: Filter über den Token liefert nichts`, `Status ${f.status} ${f.body.totalItems}`);
+    const s = await api(pb, k[n].token, 'GET', '/api/collections/einladungen/records?sort=token');
+    ok(s.status >= 400, `${n}: Sortieren nach dem Token abgelehnt`, `Status ${s.status}`);
+    const u = await api(pb, k[n].token, 'GET', umweg);
+    ok(u.status >= 400 || u.body.totalItems === 0, `${n}: Token auch nicht über @collection abfragbar`, `Status ${u.status} ${u.body.totalItems}`);
+  }
+  ok((await pb.su('GET', umweg)).body.totalItems >= 1, 'Gegenprobe: derselbe @collection-Filter trifft als Superuser');
+  // Ändern ist gesperrt (nur Anlegen und Löschen)
+  for (const n of ['pl', 'plmit', 'super']) {
+    const p = await api(pb, k[n].token, 'PATCH', `/api/collections/einladungen/records/${stored.id}`, { ablauf: '2099-01-01 00:00:00.000Z' });
+    ok(p.status === 403, `${n}: PATCH auf ablauf abgelehnt → 403`, `Status ${p.status}`);
+  }
+  ok((await pb.su('GET', `/api/collections/einladungen/records/${stored.id}`)).body.ablauf === stored.ablauf, 'ablauf unverändert');
   const tage = (new Date(stored.ablauf.replace(' ', 'T')) - Date.now()) / 864e5;
   ok(tage > 13 && tage < 15, 'ablauf ≈ +14 Tage', String(tage));
-  status(await nimm({ token: e1.body.token, name: 'Neu', passwort: 'kurz' }), 400, 'Annehmen mit Passwort < 10 Zeichen');
-  status(await nimm({ token: e1.body.token, name: '', passwort: 'langes-passwort-1' }), 400, 'Annehmen ohne Name');
-  const a = await nimm({ token: e1.body.token, name: 'Neu Nutzer', passwort: 'langes-passwort-1' });
+  status(await nimm({ token: t1, name: 'Neu', passwort: 'kurz' }), 400, 'Annehmen mit Passwort < 10 Zeichen');
+  status(await nimm({ token: t1, name: '', passwort: 'langes-passwort-1' }), 400, 'Annehmen ohne Name');
+  const a = await nimm({ token: t1, name: 'Neu Nutzer', passwort: 'langes-passwort-1' });
   ok(a.ok && a.body.ok === true, 'Annehmen mit Name + Passwort', JSON.stringify(a.body));
   const login = await fetch(pb.url + '/api/collections/users/auth-with-password', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ identity: 'neu@bzp.test', password: 'langes-passwort-1' }) }).then((r) => r.json());
   ok(!!login.token && login.record.name === 'Neu Nutzer', 'Neues Konto kann sich anmelden');
   const mit = (await pb.su('GET', `/api/collections/mitglieder/records?filter=${encodeURIComponent(`plan_id="planA" && user_id="${login.record.id}"`)}`)).body.items[0];
   ok(mit && mit.rolle === 'gewerkeleiter' && JSON.stringify(mit.gewerke) === '["g1"]', 'Konto ist Mitglied mit Rolle und Gewerken', JSON.stringify(mit));
-  status(await nimm({ token: e1.body.token, name: 'Neu Nutzer', passwort: 'langes-passwort-1' }), 400, 'Token zweimal');
+  status(await nimm({ token: t1, name: 'Neu Nutzer', passwort: 'langes-passwort-1' }), 400, 'Token zweimal');
   status(await nimm({ token: 'x'.repeat(32), name: 'a', passwort: 'langes-passwort-1' }), 400, 'Unbekannter Token');
   // abgelaufen
   const e2 = await inv('pl', { email: 'alt@bzp.test' });
   const id2 = (await pb.su('GET', `/api/collections/einladungen/records?filter=${encodeURIComponent('email="alt@bzp.test"')}`)).body.items[0].id;
   await pb.su('PATCH', `/api/collections/einladungen/records/${id2}`, { ablauf: '2020-01-01 00:00:00.000Z' });
-  const ab = await nimm({ token: e2.body.token, name: 'Alt', passwort: 'langes-passwort-1' });
+  const ab = await nimm({ token: tokenAus(e2), name: 'Alt', passwort: 'langes-passwort-1' });
   status(ab, 400, 'Abgelaufene Einladung');
   ok(/abgelaufen/.test(ab.body?.message || ''), 'Meldung nennt «abgelaufen»', ab.body?.message);
   // vorhandenes Konto (Groß-/Kleinschreibung egal) → sofort Mitglied
@@ -436,17 +463,125 @@ async function EINLADUNG(pb) {
   // Konto entsteht nach Einladung: ohne Anmeldung 400, mit passender Anmeldung ok, mit fremder 403
   const e4 = await inv('pl', { email: 'spaet@bzp.test', rolle: 'bearbeiter', gewerke: [] });
   const spaet = await kontoAnlegen(pb, { email: 'spaet@bzp.test', name: 'Spät', passwort: PW });
-  status(await nimm({ token: e4.body.token, name: 'S', passwort: 'langes-passwort-1' }), 400, 'Annehmen ohne Anmeldung, obwohl Konto existiert');
-  status(await nimm({ token: e4.body.token }, k.fremd.token), 403, 'Annehmen mit fremdem Konto');
-  const a4 = await nimm({ token: e4.body.token }, spaet.token);
+  status(await nimm({ token: tokenAus(e4), name: 'S', passwort: 'langes-passwort-1' }), 400, 'Annehmen ohne Anmeldung, obwohl Konto existiert');
+  status(await nimm({ token: tokenAus(e4) }, k.fremd.token), 403, 'Annehmen mit fremdem Konto');
+  const a4 = await nimm({ token: tokenAus(e4) }, spaet.token);
   ok(a4.ok, 'Annehmen angemeldet (nur Token)', JSON.stringify(a4.body));
   // Rechte
   verboten4(await inv('bearb', { email: 'x1@bzp.test' }), 'bearb lädt ein');
   verboten4(await inv('gwl', { email: 'x2@bzp.test' }), 'gwl lädt ein');
   verboten4(await inv('fremd', { email: 'x3@bzp.test' }), 'Fremder lädt ein');
   ok((await inv('plmit', { email: 'x4@bzp.test' })).ok, 'PL-Mitglied lädt ein');
-  ok((await inv('super', { email: 'x5@bzp.test', plan_id: 'planB' })).ok, 'Superadmin lädt in Plan B ein');
+  const x5 = await inv('super', { email: 'x5@bzp.test', plan_id: 'planB' });
+  ok(x5.ok, 'Superadmin lädt in Plan B ein');
+  ok((await nimm({ token: tokenAus(x5), name: 'X5', passwort: 'langes-passwort-1' })).ok, 'Einladung vom Superadmin annehmen → ok');
+
+  // von: nie vom Client
+  const gesucht = async (email) => (await pb.su('GET', `/api/collections/einladungen/records?filter=${encodeURIComponent(`email="${email}"`)}`)).body.items[0];
+  await inv('pl', { email: 'falsch@bzp.test', von: k.bearb.id });
+  ok((await gesucht('falsch@bzp.test')).von === k.pl.id, 'gefälschtes von wird überschrieben');
+  const su = await pb.su('POST', '/api/collections/einladungen/records', { plan_id: 'planA', email: 'wartung@bzp.test', rolle: 'betrachter', gewerke: [], von: k.bearb.id });
+  ok(su.ok && /login\.html\?einladung=/.test(su.body.link || '') && (su.body.token || '').length === 32, 'Superuser bekommt Link und Token', JSON.stringify(su.body));
+  ok((await gesucht('wartung@bzp.test')).von === '', 'Superuser: von bleibt leer');
+  ok((await nimm({ token: su.body.token, name: 'W', passwort: 'langes-passwort-1' })).ok, 'Einladung ohne von (Wartung) annehmen → ok');
+
+  // Einladende/r entfernt, herabgestuft oder gelöscht → Einladung gilt nicht mehr
+  const mrow = async (user) => (await pb.su('GET', `/api/collections/mitglieder/records?filter=${encodeURIComponent(`plan_id="planA" && user_id="${user.id}"`)}`)).body.items[0];
+  const ungueltig = async (r, t, email) => {
+    ok(r.status === 400 && /Die Einladung gilt nicht mehr/.test(r.body?.message || ''), `${t} → 400 «Die Einladung gilt nicht mehr.»`, `Status ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
+    ok((await pb.su('GET', `/api/collections/users/records?filter=${encodeURIComponent(`email="${email}"`)}`)).body.totalItems === 0, `${t}: kein Konto angelegt`);
+  };
+  const w1 = await inv('plmit', { email: 'w1@bzp.test' }), w2 = await inv('plmit', { email: 'w2@bzp.test' });
+  const an = (e, name) => nimm({ token: tokenAus(e), name, passwort: 'langes-passwort-1' });
+  const mp = await mrow(k.plmit);
+  ok((await api(pb, k.pl.token, 'PATCH', `/api/collections/mitglieder/records/${mp.id}`, { rolle: 'bearbeiter' })).ok, 'plmit wird zum Bearbeiter herabgestuft');
+  await ungueltig(await an(w1, 'W1'), 'Einladende/r herabgestuft', 'w1@bzp.test');
+  ok((await api(pb, k.pl.token, 'PATCH', `/api/collections/mitglieder/records/${mp.id}`, { rolle: 'produktionsleitung' })).ok, 'plmit wieder Produktionsleitung');
+  ok((await an(w1, 'W1')).ok, 'Einladende/r unverändert Leitung → ok');
+  ok((await api(pb, k.pl.token, 'DELETE', `/api/collections/mitglieder/records/${mp.id}`)).ok, 'plmit wird entfernt');
+  await ungueltig(await an(w2, 'W2'), 'Einladende/r entfernt', 'w2@bzp.test');
+  // angemeldet annehmen: dieselbe Prüfung
+  const w3konto = await inv('pl2', { email: 'w3@bzp.test', plan_id: 'planB', rolle: 'betrachter', gewerke: [] });
+  const w3 = await kontoAnlegen(pb, { email: 'w3@bzp.test', name: 'W3', passwort: PW });
+  ok((await pb.su('DELETE', `/api/collections/users/records/${k.pl2.id}`)).ok, 'Konto der/des Einladenden (Besitzer von Plan B) wird gelöscht');
+  const r3 = await nimm({ token: tokenAus(w3konto) }, w3.token);
+  ok(r3.status === 400 && /gilt nicht mehr/.test(r3.body?.message || ''), 'Einladende/r gelöscht → 400', `Status ${r3.status} ${JSON.stringify(r3.body).slice(0, 160)}`);
+
+  await einladungMail(pb, k, { inv, nimm, gesucht });
 }
+
+// Mailversand an: Token nur in der Mail; SMTP-Ziel tot: nichts bleibt übrig
+async function einladungMail(pb, k, { inv, nimm, gesucht }) {
+  const smtp = await smtpEmpfaenger();
+  const strom = await realtime(pb, k.pl.token, ['einladungen']);
+  try {
+    const einstellen = async (port) => { const r = await pb.su('PATCH', '/api/settings', { smtp: { enabled: true, host: '127.0.0.1', port, tls: false, username: '', password: '' }, meta: { senderAddress: 'bzp@bzp.test', senderName: 'BZP' } }); ok(r.ok, `SMTP eingeschaltet (Port ${port})`, JSON.stringify(r.body).slice(0, 200)); };
+    const post_ = async (vorher) => { const bis = Date.now() + 10000; while (smtp.mails.length <= vorher && Date.now() < bis) await warte(100); return qp(smtp.mails[vorher] || ''); };
+    await einstellen(smtp.port);
+    ok(smtp.mails.length === 0, 'vorher (SMTP aus) wurde nichts verschickt');
+    const m1 = await inv('pl', { email: 'mail1@bzp.test' });
+    ok(m1.ok && m1.body.mail === true && !!m1.body.id && Object.keys(m1.body).sort().join() === 'id,mail', 'SMTP an: Antwort genau {id, mail:true}, ohne link/token', JSON.stringify(m1.body));
+    const text1 = await post_(0);
+    const tm = text1.match(/login\.html\?einladung=([A-Za-z0-9]{32})/);
+    ok(!!tm && /mail1@bzp\.test/.test(text1), 'Einladungsmail mit Link an die Adresse', text1.slice(0, 300));
+    const tok = tm?.[1] || 'kein-token';
+    ok((await gesucht('mail1@bzp.test')).token === tok, 'Token der Mail = gespeicherter Token');
+    const liste = await api(pb, k.pl.token, 'GET', '/api/collections/einladungen/records?perPage=200');
+    ok(!JSON.stringify(liste.body).includes(tok), 'Liste ohne Token');
+    const b = await batch(pb, k.pl.token, [post('einladungen', { plan_id: 'planA', email: 'mail2@bzp.test', rolle: 'betrachter', gewerke: [] })]);
+    const text2 = await post_(1);
+    const tok2 = (await gesucht('mail2@bzp.test'))?.token || 'kein-token';
+    ok(b.ok && text2.includes(tok2) && !JSON.stringify(b.body).includes(tok2) && !/einladung=|"token"|"link"/.test(JSON.stringify(b.body)), 'Batch: Antwort ohne Token und Link', JSON.stringify(b.body));
+    await warte(800);
+    ok(strom.text().includes('mail1@bzp.test') && strom.text().includes('mail2@bzp.test'), 'Realtime: pl hört die neuen Einladungen', strom.text().slice(0, 300));
+    ok(!strom.text().includes(tok) && !strom.text().includes(tok2) && !/"token"/.test(strom.text()), 'Realtime: Ereignisse ohne Token');
+    ok((await nimm({ token: tok, name: 'Mail Eins', passwort: 'langes-passwort-1' })).ok, 'Annehmen mit dem Token aus der Mail klappt');
+    // Superuser bekommt Link und Token auch mit Mailversand
+    const su = await pb.su('POST', '/api/collections/einladungen/records', { plan_id: 'planA', email: 'mail3@bzp.test', rolle: 'betrachter', gewerke: [] });
+    ok(su.ok && su.body.mail === true && !!su.body.link && (su.body.token || '').length === 32, 'SMTP an: Superuser bekommt Link und Token', JSON.stringify(su.body));
+    await post_(2);
+    // vorhandenes Konto: Hinweis-Mail ohne Token
+    await kontoAnlegen(pb, { email: 'da@bzp.test', name: 'Da', passwort: PW });
+    const n1 = smtp.mails.length;
+    const d1 = await inv('pl', { email: 'da@bzp.test', rolle: 'betrachter', gewerke: [] });
+    const hinweis = await post_(n1);
+    ok(d1.ok && d1.body.direkt === true && smtp.mails.length === n1 + 1 && /da@bzp\.test/.test(hinweis) && hinweis.includes('http://localhost:8080/') && !/einladung=/.test(hinweis), 'vorhandenes Konto: direkt + Hinweis-Mail mit Link zur App, ohne Token', hinweis.slice(0, 400));
+
+    // Ziel tot
+    const zu = await new Promise((r) => { const s = tcpServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
+    await einstellen(zu);
+    const anzahlE = async () => (await pb.su('GET', '/api/collections/einladungen/records')).body.totalItems;
+    const vorE = await anzahlE();
+    const f1 = await inv('pl', { email: 'tot@bzp.test' });
+    ok(f1.status === 400 && /Die Einladungsmail konnte nicht gesendet werden/.test(f1.body?.message || '') && !/einladung=|"token"/.test(JSON.stringify(f1.body)), 'SMTP tot: 400 «Die Einladungsmail konnte nicht gesendet werden.»', `Status ${f1.status} ${JSON.stringify(f1.body)}`);
+    ok(!(await gesucht('tot@bzp.test')) && (await anzahlE()) === vorE, 'SMTP tot: keine Einladung übrig');
+    const fb = await batch(pb, k.pl.token, [post('einladungen', { plan_id: 'planA', email: 'totbatch@bzp.test', rolle: 'betrachter', gewerke: [] })]);
+    ok(fb.status >= 400 && !(await gesucht('totbatch@bzp.test')) && (await anzahlE()) === vorE && !/einladung=|"token"/.test(JSON.stringify(fb.body)), 'SMTP tot, Batch: Fehler und keine Einladung übrig', `Status ${fb.status} ${JSON.stringify(fb.body).slice(0, 200)}`);
+    const su2 = await pb.su('POST', '/api/collections/einladungen/records', { plan_id: 'planA', email: 'totsu@bzp.test', rolle: 'betrachter', gewerke: [] });
+    ok(su2.status === 400 && !(await gesucht('totsu@bzp.test')), 'SMTP tot, Superuser: ebenfalls Fehler und nichts übrig', `Status ${su2.status}`);
+    const da2 = await kontoAnlegen(pb, { email: 'da2@bzp.test', name: 'Da2', passwort: PW });
+    const d2 = await inv('pl', { email: 'da2@bzp.test', rolle: 'betrachter', gewerke: [] });
+    const m2 = (await pb.su('GET', `/api/collections/mitglieder/records?filter=${encodeURIComponent(`plan_id="planA" && user_id="${da2.id}"`)}`)).body.items[0];
+    ok(d2.ok && d2.body.direkt === true && !!m2, 'SMTP tot, vorhandenes Konto: Mitgliedschaft bleibt', JSON.stringify(d2.body));
+  } finally { await strom.ende(); smtp.schliessen(); }
+}
+
+// Realtime ohne EventSource: SSE per fetch mitlesen; text() = alles Empfangene
+async function realtime(pb, token, themen) {
+  const ac = new AbortController();
+  const r = await fetch(pb.url + '/api/realtime', { signal: ac.signal });
+  let alles = '';
+  const leser = r.body.getReader(), dek = new TextDecoder();
+  const lauf = (async () => { try { for (;;) { const { value, done } = await leser.read(); if (done) break; alles += dek.decode(value, { stream: true }); } } catch { /* abgebrochen */ } })();
+  const bis = Date.now() + 5000;
+  while (!/"clientId":"[^"]+"/.test(alles) && Date.now() < bis) await warte(50);
+  const clientId = alles.match(/"clientId":"([^"]+)"/)?.[1];
+  const s = await api(pb, token, 'POST', '/api/realtime', { clientId, subscriptions: themen });
+  if (s.status !== 204) { ac.abort(); throw new Error('Realtime-Abo: ' + s.status + ' ' + JSON.stringify(s.body)); }
+  return { text: () => alles, ende: async () => { ac.abort(); await lauf; } };
+}
+
+
 
 async function BESITZER(pb) {
   console.log('— BESITZER');
@@ -512,6 +647,29 @@ async function DATEN(pb) {
   status(await vor('pl', 'k6', 'g1', { parent: 'k6' }), 400, 'Vorgang als sein eigener Elternvorgang');
   const vl2 = await gib(pb, 'vorgaenge', 'planA', 'vl');
   status(await patch(pb, k, 'pl', 'vorgaenge', vl2.id, { daten: { id: 'vl', gewerk: 'g1', parent: 'vp' }, rev: 1 }), 400, 'Vorgang mit Untervorgängen wird selbst Untervorgang');
+  // Bedarf: res fehlt/null oder Liste aus {rid: Text, n: positive ganze Zahl}
+  const zeile = (n) => ({ rid: 'r1', n, von: null, bis: null });
+  const abgewiesen = (r, t) => ok(r.status === 400 && /Die Anzahl im Bedarf muss eine positive ganze Zahl sein/.test(r.body?.message || ''), `${t} → 400 (Anzahl im Bedarf)`, `Status ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`);
+  let nr = 0;
+  const schlecht = [['n als Text «3»', [zeile('3')]], ['n als HTML', [zeile('<img src=x onerror=alert(1)>')]], ['n = 0', [zeile(0)]], ['n = -1', [zeile(-1)]], ['n = 1.5', [zeile(1.5)]], ['n = null', [zeile(null)]], ['n fehlt', [{ rid: 'r1' }]],
+    ['rid fehlt', [{ n: 1 }]], ['rid als Zahl', [{ rid: 7, n: 1 }]], ['Eintrag ist Text', ['r1']], ['Eintrag ist null', [null]], ['Eintrag ist Liste', [[zeile(1)]]], ['gute neben schlechter Zeile', [zeile(1), zeile('2')]], ['res ist Objekt', { rid: 'r1', n: 1 }], ['res ist Text', 'r1'], ['res ist 0', 0]];
+  for (const [t, res] of schlecht) abgewiesen(await vor('pl', 'res' + (++nr), 'g1', { res }), 'pl legt an: ' + t);
+  ok((await vor('pl', 'resok', 'g1', { res: [zeile(3)] })).ok, 'pl legt an: n = 3 → ok');
+  ok((await vor('pl', 'resnull', 'g1', { res: null })).ok, 'pl legt an: res = null → ok');
+  ok((await vor('pl', 'resleer', 'g1', { res: [] })).ok, 'pl legt an: res = [] → ok');
+  for (const n of ['bearb', 'gwl', 'super', 'plmit']) abgewiesen(await vor(n, 'resx_' + n, 'g1', { res: [zeile('3')] }), `${n} legt an: n als Text`);
+  ok((await vor('gwl', 'resgwl', 'g1', { res: [zeile(3)] })).ok, 'gwl legt an: n = 3 → ok');
+  const rv = await gib(pb, 'vorgaenge', 'planA', 'resok');
+  const rd = (n) => ({ daten: { id: 'resok', gewerk: 'g1', res: [zeile(n)] }, rev: 1 });
+  abgewiesen(await patch(pb, k, 'gwl', 'vorgaenge', rv.id, rd(0)), 'gwl ändert: n = 0');
+  abgewiesen(await patch(pb, k, 'pl', 'vorgaenge', rv.id, rd('<b>1</b>')), 'pl ändert: n als HTML');
+  ok((await gib(pb, 'vorgaenge', 'planA', 'resok')).daten.res[0].n === 3, 'Vorgang unverändert (n = 3)');
+  ok((await patch(pb, k, 'pl', 'vorgaenge', rv.id, rd(4))).ok, 'pl ändert: n = 4 → ok');
+  const bpost = (eid, n) => post('vorgaenge', { plan_id: 'planA', eid, gewerk: 'g1', daten: { res: [zeile(n)] }, pos: 2 });
+  const bb = await batch(pb, k.pl.token, [bpost('resb1', 2), bpost('resb2', '2')]);
+  ok(bb.status === 400 && !(await gib(pb, 'vorgaenge', 'planA', 'resb1')), 'Batch mit einer schlechten Anzahl → 400, nichts angelegt', `Status ${bb.status} ${JSON.stringify(bb.body).slice(0, 160)}`);
+  ok((await batch(pb, k.pl.token, [bpost('resb1', 2), bpost('resb2', 3)])).ok, 'Batch mit guten Anzahlen → ok');
+  ok((await pb.su('POST', '/api/collections/vorgaenge/records', { plan_id: 'planA', eid: 'ressu', gewerk: 'g1', daten: { id: 'ressu', gewerk: 'g1', res: [zeile('3')] }, pos: 3 })).ok, 'Superuser (Wartung) ist von der Prüfung ausgenommen');
 }
 
 async function LOESCHEN(pb) {
@@ -812,6 +970,8 @@ function pruefeVorlagen(u) {
 // ── Lesemodus gegen eine laufende Instanz (Admin-Auftrag Phase 2) ───────────────────────────────────
 // Schreibt nie etwas: nur GET und EIN anonymer POST an die Hook-Route mit leerem Body (wird abgelehnt).
 const GEGEN_COLS = ['plaene', 'mitglieder', 'einladungen', ...COLS];
+// Ergebnis der Migration 1700000007 an der Collection `einladungen` (GET /api/collections/einladungen als Superuser)
+const migration7Wirkt = (c) => (c?.fields || []).some((f) => f.name === 'token' && f.hidden === true) && c.fields.some((f) => f.name === 'von') && c.updateRule === null;
 export async function GEGEN(url, { suToken = '' } = {}) {
   const pb = { url: url.replace(/\/+$/, '') };
   const h = await api(pb, '', 'GET', '/api/health');
@@ -838,6 +998,8 @@ export async function GEGEN(url, { suToken = '' } = {}) {
     const pc = await api(pb, suToken, 'GET', '/api/collections/plaene');
     const felder = (pc.body?.fields || []).map((f) => f.name);
     ok(pc.status === 200 && felder.includes('chef') && felder.includes('chef_seit'), 'Migration 1700000006 wirkt: plaene hat chef und chef_seit', pc.status === 200 ? 'Felder: ' + felder.join(', ') : `Status ${pc.status}`);
+    const ec = await api(pb, suToken, 'GET', '/api/collections/einladungen');
+    ok(ec.status === 200 && migration7Wirkt(ec.body), 'Migration 1700000007 wirkt: einladungen.token versteckt, Feld von, Ändern gesperrt', ec.status === 200 ? `updateRule ${JSON.stringify(ec.body.updateRule)}, Felder: ` + (ec.body.fields || []).map((f) => f.name + (f.hidden ? ' (versteckt)' : '')).join(', ') : `Status ${ec.status}`);
     const uc = await api(pb, suToken, 'GET', '/api/collections/users');
     if (ok(uc.status === 200, 'users-Collection lesbar (Mailvorlagen)', `Status ${uc.status}`)) pruefeVorlagen(uc.body);
   } else {
@@ -953,7 +1115,58 @@ async function CHEF(pb) {
   ok((await setze('super', '')).ok, 'Superadmin löst');
 }
 
-const ABSCHNITTE = { SCHEMA, REV, GEWERKELEITER, STATUS, KONTEN, EINLADUNG, BESITZER, KONSISTENZ, DATEN, LOESCHEN, CHEF, SERVERPLAN, RATELIMIT };
+// Migration 1700000007: erst zurück (down 1) auf den alten Stand, Altdaten anlegen, dann wieder hoch.
+async function MIGRATION7() {
+  console.log('— MIGRATION7 (Bereinigung, Einladungen, Rückweg)');
+  const quelle = join(dirname(fileURLToPath(import.meta.url)), '..', 'pocketbase', 'pb_migrations');
+  const datei = '1700000007_sicherheit.js';
+  if (!ok(existsSync(join(quelle, datei)), 'Migration ' + datei + ' vorhanden')) return;
+  const dir = mkdtempSync(join(tmpdir(), 'bzp-mig-'));
+  for (const f of readdirSync(quelle)) if (f <= datei) copyFileSync(join(quelle, f), join(dir, f));
+  let pb;
+  try {
+    pb = await startePb({ migrationsDir: dir });
+    const { k } = await grundaufbau(pb);
+    const coll = async () => (await pb.su('GET', '/api/collections/einladungen')).body;
+    ok(migration7Wirkt(await coll()), 'frisch: Migration 7 wirkt (Token versteckt, Feld von, Ändern gesperrt)');
+    await pb.neustart(['migrate', 'down', '1'], () => rmSync(join(dir, datei))); // sonst spielt der Start sie gleich wieder ein
+    const alt = await coll();
+    ok(!migration7Wirkt(alt) && !alt.fields.some((f) => f.name === 'von') && alt.fields.find((f) => f.name === 'token').hidden === false && /@request\.body\.plan_id/.test(alt.updateRule || ''), 'Rückweg: Token sichtbar, kein Feld von, alte Änderungs-Regel', JSON.stringify(alt.updateRule));
+    const vor = (eid, res) => pb.su('POST', '/api/collections/vorgaenge/records', { plan_id: 'planA', eid, gewerk: 'g1', daten: { id: eid, gewerk: 'g1', titel: eid, ...(res === undefined ? {} : { res }) }, rev: 4, pos: 5 });
+    const gut = [{ rid: 'r1', n: 3, von: null, bis: null, status: 'bestaetigt' }];
+    const antworten = [
+      await vor('gut', gut), await vor('ohne'), await vor('nullres', null),
+      await vor('schlecht', [{ rid: 'r1', n: '2', von: null, bis: null, notiz: 'bleibt' }, 'Text', null, [1], { rid: 'r2', n: '<img src=x>' }, { n: 5 }, { rid: 'r3', n: 1.5 }, { rid: 'r4', n: 7 }]),
+      await vor('keineliste', 'r1'),
+    ];
+    ok(antworten.every((a) => a.ok), 'Altdaten angelegt', JSON.stringify(antworten.map((a) => a.status)));
+    ok((await pb.su('POST', '/api/collections/einladungen/records', { plan_id: 'planA', email: 'offen@bzp.test', rolle: 'betrachter', gewerke: [] })).ok, 'offene alte Einladung angelegt');
+    const stand = async () => Object.fromEntries((await pb.su('GET', '/api/collections/vorgaenge/records?perPage=200&filter=' + encodeURIComponent('plan_id="planA"'))).body.items.map((v) => [v.eid, v]));
+    const vorher = await stand();
+    copyFileSync(join(quelle, datei), join(dir, datei));
+    const aus = await pb.neustart(['migrate', 'up']);
+    const nachher = await stand();
+    ok(/2 Vorgänge bereinigt/.test(aus) && /1 offene Einladung/.test(aus), 'Log nennt die Zahlen (2 Vorgänge, 1 Einladung)', aus.slice(0, 300));
+    const s = nachher.schlecht;
+    ok(isDeepStrictEqual(s.daten.res, [{ rid: 'r1', n: 2, von: null, bis: null, notiz: 'bleibt' }, { rid: 'r2', n: 1 }, { rid: 'r3', n: 1 }, { rid: 'r4', n: 7 }]), 'schlechter Vorgang: Anzahlen bereinigt, Nicht-Objekte und Zeile ohne rid weg, übrige Felder bleiben', JSON.stringify(s.daten.res));
+    ok(isDeepStrictEqual(nachher.keineliste.daten.res, []), 'res ohne Listenform → []', JSON.stringify(nachher.keineliste.daten.res));
+    ok(s.rev === 4 && nachher.keineliste.rev === 4 && s.daten.titel === 'schlecht', 'rev und übrige Daten unverändert', String(s.rev));
+    for (const e of ['gut', 'ohne', 'nullres', 'e1']) ok(nachher[e].updated === vorher[e].updated && isDeepStrictEqual(nachher[e].daten, vorher[e].daten), `guter Vorgang «${e}» nicht angefasst`, JSON.stringify(nachher[e].daten));
+    ok(s.updated !== vorher.schlecht.updated, 'Gegenprobe: beim schlechten Vorgang ändert sich updated');
+    ok((await pb.su('GET', '/api/collections/einladungen/records')).body.totalItems === 0, 'offene alte Einladung gelöscht');
+    ok(migration7Wirkt(await coll()), 'nach up: Migration 7 wirkt wieder');
+    const p = await api(pb, k.pl.token, 'PATCH', `/api/collections/vorgaenge/records/${s.id}`, { daten: s.daten, rev: 4 });
+    ok(p.ok, 'bereinigter Altplan ist wieder bearbeitbar', `Status ${p.status} ${JSON.stringify(p.body).slice(0, 200)}`);
+    // Idempotenz: derselbe Rumpf läuft als zweite Migration noch einmal; neue Einladungen bleiben
+    ok((await pb.su('POST', '/api/collections/einladungen/records', { plan_id: 'planA', email: 'neu@bzp.test', rolle: 'betrachter', gewerke: [] })).ok, 'neue Einladung angelegt');
+    copyFileSync(join(quelle, datei), join(dir, '1700000008_wiederholung.js'));
+    const aus2 = await pb.neustart(['migrate', 'up']);
+    ok(/1700000008/.test(aus2) && /0 Vorgänge bereinigt/.test(aus2), 'zweiter Lauf: 0 Vorgänge', aus2.slice(0, 300));
+    ok((await pb.su('GET', '/api/collections/einladungen/records')).body.totalItems === 1, 'zweiter Lauf löscht keine neuen Einladungen');
+  } finally { if (pb) await pb.stop(); rmSync(dir, { recursive: true, force: true }); }
+}
+
+const ABSCHNITTE = { MIGRATION7, SCHEMA, REV, GEWERKELEITER, STATUS, KONTEN, EINLADUNG, BESITZER, KONSISTENZ, DATEN, LOESCHEN, CHEF, SERVERPLAN, RATELIMIT };
 
 const gi = process.argv.indexOf('--gegen');
 if (gi > 0 && process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {

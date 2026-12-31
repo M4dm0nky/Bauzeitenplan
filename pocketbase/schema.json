@@ -480,7 +480,7 @@
     "listRule": "(@request.auth.id != '' && (@request.auth.superadmin = true || (@collection.plaene.plan_id ?= plan_id && @collection.plaene.besitzer ?= @request.auth.id) || ((@collection.mitglieder.plan_id ?= plan_id && @collection.mitglieder.user_id ?= @request.auth.id) && @collection.mitglieder.rolle ?= 'produktionsleitung')))",
     "viewRule": "(@request.auth.id != '' && (@request.auth.superadmin = true || (@collection.plaene.plan_id ?= plan_id && @collection.plaene.besitzer ?= @request.auth.id) || ((@collection.mitglieder.plan_id ?= plan_id && @collection.mitglieder.user_id ?= @request.auth.id) && @collection.mitglieder.rolle ?= 'produktionsleitung')))",
     "createRule": "(@request.auth.id != '' && (@request.auth.superadmin = true || (@collection.plaene.plan_id ?= plan_id && @collection.plaene.besitzer ?= @request.auth.id) || ((@collection.mitglieder.plan_id ?= plan_id && @collection.mitglieder.user_id ?= @request.auth.id) && @collection.mitglieder.rolle ?= 'produktionsleitung')))",
-    "updateRule": "(@request.auth.id != '' && (@request.auth.superadmin = true || (@collection.plaene.plan_id ?= plan_id && @collection.plaene.besitzer ?= @request.auth.id) || ((@collection.mitglieder.plan_id ?= plan_id && @collection.mitglieder.user_id ?= @request.auth.id) && @collection.mitglieder.rolle ?= 'produktionsleitung'))) && (@request.body.plan_id:isset = false || @request.body.plan_id = plan_id)",
+    "updateRule": null,
     "deleteRule": "(@request.auth.id != '' && (@request.auth.superadmin = true || (@collection.plaene.plan_id ?= plan_id && @collection.plaene.besitzer ?= @request.auth.id) || ((@collection.mitglieder.plan_id ?= plan_id && @collection.mitglieder.user_id ?= @request.auth.id) && @collection.mitglieder.rolle ?= 'produktionsleitung')))",
     "name": "einladungen",
     "type": "base",
@@ -561,7 +561,7 @@
       {
         "autogeneratePattern": "",
         "help": "",
-        "hidden": false,
+        "hidden": true,
         "id": "text1597481275",
         "max": 0,
         "min": 0,
@@ -604,6 +604,21 @@
         "presentable": false,
         "system": false,
         "type": "autodate"
+      },
+      {
+        "autogeneratePattern": "",
+        "help": "",
+        "hidden": false,
+        "id": "text3880974023",
+        "max": 0,
+        "min": 0,
+        "name": "von",
+        "pattern": "",
+        "presentable": false,
+        "primaryKey": false,
+        "required": false,
+        "system": false,
+        "type": "text"
       }
     ],
     "indexes": [

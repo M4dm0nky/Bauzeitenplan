@@ -73,6 +73,7 @@ onRecordCreateRequest((e) => {
   }
   const email = e.record.getString("email").trim().toLowerCase();
   e.record.set("email", email);
+  e.record.set("von", e.hasSuperuserAuth() ? "" : e.auth.id); // nie vom Client
   const planId = e.record.getString("plan_id");
   let konto = null;
   try { konto = e.app.findAuthRecordByEmail("users", email); } catch (_) { konto = null; }
@@ -88,6 +89,17 @@ onRecordCreateRequest((e) => {
     m.set("rolle", e.record.getString("rolle"));
     m.set("gewerke", e.record.get("gewerke"));
     e.app.save(m);
+    const se = e.app.settings();
+    if (se.smtp.enabled) { // Hinweis an die Person; die Mitgliedschaft bleibt auch ohne Mail
+      try {
+        e.app.newMailClient().send(new MailerMessage({
+          from: { address: se.meta.senderAddress, name: se.meta.senderName },
+          to: [{ address: email }],
+          subject: "Du wurdest zu einem Bauzeitenplan hinzugefügt",
+          html: "<p>Du bist jetzt Mitglied in einem Bauzeitenplan.</p><p><a href=\"" + (se.meta.appURL || "").replace(/\/$/, "") + "/\">Zur App</a></p>",
+        }));
+      } catch (err) { e.app.logger().error("Hinweis-Mail zur Mitgliedschaft fehlgeschlagen", "error", String(err)); }
+    }
     return e.json(200, { direkt: true });
   }
   const token = $security.randomString(32);
@@ -96,7 +108,6 @@ onRecordCreateRequest((e) => {
   e.app.save(e.record);
   const s = e.app.settings();
   const link = (s.meta.appURL || "").replace(/\/$/, "") + "/login.html?einladung=" + token;
-  let mail = false;
   if (s.smtp.enabled) {
     try {
       e.app.newMailClient().send(new MailerMessage({
@@ -105,10 +116,17 @@ onRecordCreateRequest((e) => {
         subject: "Einladung zum Bauzeitenplan",
         html: "<p>Du wurdest zu einem Bauzeitenplan eingeladen.</p><p><a href=\"" + link + "\">Einladung annehmen</a> (14 Tage gültig)</p>",
       }));
-      mail = true;
-    } catch (err) { e.app.logger().error("Einladungsmail fehlgeschlagen", "error", String(err)); }
+    } catch (err) {
+      e.app.logger().error("Einladungsmail fehlgeschlagen", "error", String(err));
+      e.app.delete(e.record); // ohne Mail keine Einladung
+      throw new BadRequestError("Die Einladungsmail konnte nicht gesendet werden.");
+    }
   }
-  return e.json(200, { link: link, id: e.record.id, token: token, mail: mail });
+  // Link und Token nur ohne Mailversand (Test) oder für den Superuser (Wartung, Prüfskripte)
+  const antwort = { id: e.record.id, mail: !!s.smtp.enabled };
+  if (e.hasSuperuserAuth()) { antwort.link = link; antwort.token = token; }
+  else if (!s.smtp.enabled) antwort.link = link;
+  return e.json(200, antwort);
 }, "einladungen");
 
 // ── Einladung annehmen ──────────────────────────────────────────────────────
@@ -122,6 +140,13 @@ routerAdd("POST", "/api/bzp/einladung", (e) => {
   if (isNaN(ablauf.getTime()) || ablauf.getTime() < Date.now()) throw new BadRequestError("Einladung abgelaufen.");
   const email = inv.getString("email").toLowerCase();
   const planId = inv.getString("plan_id");
+  // Wer eingeladen hat, muss noch da sein und den Plan leiten (leer = per Superuser angelegt)
+  const vonId = inv.getString("von");
+  if (vonId) {
+    const von = h.finde($app, "users", "id = {:i}", { i: vonId });
+    const r = von ? h.rolle($app, planId, von) : null;
+    if (!r || h.LEITUNG.indexOf(r.rolle) < 0) throw new BadRequestError("Die Einladung gilt nicht mehr.");
+  }
   let userId = null;
   if (e.auth && e.auth.collection().name === "users") {
     if (e.auth.getString("email").toLowerCase() !== email) throw new ForbiddenError("Die Einladung gilt für eine andere E-Mail-Adresse.");

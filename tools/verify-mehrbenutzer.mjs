@@ -821,7 +821,7 @@ const toastBis = async (page, re, ms = 6000) => { try { await page.waitForFuncti
 async function menueOeffnen(page) { await page.locator('#proj-knopf').click(); await page.locator('.mn').waitFor({ timeout: 5000 }); }
 async function menueZu(page) { await page.keyboard.press('Escape'); await page.locator('.mn').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {}); }
 
-async function MITGLIEDER({ pb, base, browser }) {
+async function MITGLIEDER({ smtp, pb, base, browser }) {
   console.log('— MITGLIEDER');
   const PW = pw();
   const plId = await planAnlegenFuer(pb, PW);
@@ -947,6 +947,20 @@ async function MITGLIEDER({ pb, base, browser }) {
     await A.page.locator('.dlg-act .btn-danger', { hasText: 'Zurückziehen' }).click();
     await d2.locator('[data-einladung]', { hasText: 'offen@bzp.test' }).waitFor({ state: 'detached', timeout: 6000 });
     ok(true, 'Einladung zurückgezogen (über askDialog)');
+
+    // Mailversand an: kein Link im Dialog, der Token steht nur in der Mail
+    const se = await pb.su('PATCH', '/api/settings', { smtp: { enabled: true, host: '127.0.0.1', port: smtp.port, tls: false, username: '', password: '' }, meta: { senderAddress: 'bzp@bzp.test', senderName: 'BZP' } });
+    ok(se.ok, 'SMTP eingeschaltet (lokaler Fänger)', JSON.stringify(se.body).slice(0, 200));
+    await d2.locator('#mg-mail').fill('post@bzp.test');
+    await d2.locator('#mg-einladen').click();
+    await d2.locator('[data-einladung]', { hasText: 'post@bzp.test' }).waitFor({ timeout: 8000 });
+    const unterwegs = await d2.locator('.mg-link').textContent();
+    ok(unterwegs === 'Einladung an post@bzp.test ist per E-Mail unterwegs (14 Tage gültig).', 'SMTP an: Dialog meldet «… ist per E-Mail unterwegs (14 Tage gültig).»', unterwegs);
+    ok((await d2.locator('#mg-link, #mg-kopieren').count()) === 0 && !/[?&]einladung=/.test(await d2.innerHTML()), 'SMTP an: kein Link-Feld, kein Link im Dialog');
+    const bisMail = Date.now() + 10000;
+    while (!smtp.mails.length && Date.now() < bisMail) await warte(100);
+    ok(/login\.html\?einladung=[A-Za-z0-9]{32}/.test(qp(smtp.mails[0] || '')), 'SMTP an: die Mail enthält den Einladungslink');
+    await A.page.screenshot({ path: join(shots, 'mitglieder-mail.png') });
   } finally { for (const c of ctxs) await c.close().catch(() => {}); }
 }
 

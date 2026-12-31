@@ -23,9 +23,9 @@ export const RES_KINDS = [['personal', 'Personal'], ['maschine', 'Maschine']];
 /** Anzahl einer Zuweisung: positive ganze Zahl, sonst 1 (die Zeile gibt es ja). */
 export const resAnzahl = (n) => { const z = Number(n); return Number.isInteger(z) && z > 0 ? z : 1; };
 
-/** `t.res` aus fremden Daten (Server, Import): nur Objekte, `n` als Zahl. */
+/** `t.res` aus fremden Daten (Server, Import): nur Objekte mit Text-`rid`, `n` als Zahl (wie resGueltig, pb_hooks/hilfen.js). */
 export const resBereinigen = (res) => (Array.isArray(res) ? res : [])
-  .filter((z) => z && typeof z === 'object' && !Array.isArray(z))
+  .filter((z) => z && typeof z === 'object' && !Array.isArray(z) && typeof z.rid === 'string')
   .map((z) => ({ ...z, n: resAnzahl(z.n) }));
 
 const eigeneKat = (kind) => (kind === 'maschine' ? 'eigene-m' : 'eigene-p');
