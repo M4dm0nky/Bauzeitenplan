@@ -30,8 +30,8 @@ statt still zu überschreiben.
 *Produktionsleitung* (alles im Plan, Mitglieder einladen, Bedarf bestätigen) ·
 *Bearbeiter* (alles bearbeiten) · *Gewerkeleiter* (nur Vorgänge der eigenen
 Gewerke) · *Betrachter* (nur ansehen). Die Rechte erzwingt der Server; die App
-blendet nur vorab aus. Im Projektmenü: «Mitglieder…» (einladen per E-Mail oder
-Link, Rolle und Gewerke ändern, entfernen) und «Verwaltung…» (Superadmin: wer
+blendet nur vorab aus. Im Projektmenü: «Mitglieder…» (einladen per E-Mail,
+ohne Mailversand per Link, Rolle und Gewerke ändern, entfernen) und «Verwaltung…» (Superadmin: wer
 darf Pläne anlegen, alle Pläne).
 
 **Offline ist nur Ansicht, außer im Chef-Modus (siehe unten).** Ohne Netz sperrt die App das Bearbeiten («📡 Offline –
@@ -41,10 +41,11 @@ offline. Auch ein Start ohne Netz (oder bei gestörtem Server) zeigt die lokale
 Kopie, sofern es eine gibt. Der **Live-Monitor** (Live-Modus mit aktivem Projekt)
 öffnet ohne Dialog und zeigt bei abgelaufener Anmeldung die lokale Kopie weiter.
 Meldest du dich selbst ab, löscht die App die lokalen Kopien der Server-Pläne, auch in einem zweiten
-Tab desselben Browsers. Ein Fehler des Servers (5xx, 429, kein JSON) nimmt
+Tab desselben Browsers. Meldet sich nach abgelaufener Anmeldung jemand anderes an, löscht sie die Kopien des
+Vorgängers ebenfalls. Ein Fehler des Servers (5xx, 429, kein JSON) nimmt
 Änderungen nie zurück: sie bleiben offen und gehen später raus. Löschen darf einen
 Plan nur der Besitzer oder der Superadmin. **`print.html` liest diese lokale Kopie** — vor dem Drucken also
-die App einmal öffnen.
+anmelden und die App einmal öffnen (danach geht es auch ohne Netz).
 
 **Chef-Modus: alleine ändern, auch ohne Netz.** Die Produktionsleitung (und der
 Besitzer) schaltet in der Kopfzeile «👑 CHEF» ein. Ab dann ändert nur noch sie den

@@ -2,7 +2,7 @@
 
 Server-Teil des Bauzeitenplans (Branch `online`): PocketBase **0.40.6**.
 
-- `pb_migrations/` — Schema und API-Regeln als JS-Migration (laufen beim Start automatisch): `1700000001_schema`, `…02_reset_mail`, `…03_ratelimits`, `…04_plan_loeschen`, `…05_mailvorlagen` (deutsche Konto-Mails, Link `login.html?verify=`, kein `/_/`).
+- `pb_migrations/` — Schema und API-Regeln als JS-Migration (laufen beim Start automatisch): `1700000001_schema`, `…02_reset_mail`, `…03_ratelimits`, `…04_plan_loeschen`, `…05_mailvorlagen` (deutsche Konto-Mails, Link `login.html?verify=`, kein `/_/`), `…06_chef` (`plaene.chef`/`chef_seit`), `…07_sicherheit` (`einladungen`: `token` versteckt, `von`, Ändern gesperrt; bereinigt `daten.res`, löscht offene Einladungen).
 - `pb_hooks/` — Server-Logik (rev, Rollen, Konten, Einladung, Konto-Mails ohne `//` im Link).
 - `setup.mjs` — erstes Superadmin-Konto der App anlegen (macht Marco selbst, idempotent, `--trocken` schreibt nichts). Zugang aus `pocketbase/pb-admin.local.json` (gitignored) oder Umgebungsvariablen, nie im Repo.
 - `schema.json` — lesbare Momentaufnahme der Collections nach allen Migrationen (`node tools/pb-schema-export.mjs`, `--pruefen` vergleicht). Maßgeblich bleiben die Migrationen; Rate Limits und Einstellungen sind darin nicht enthalten.
@@ -23,7 +23,7 @@ legt einen Superuser mit Zufallspasswort an und räumt beim Beenden auf. Zugangs
 
 Regeln (Migration) sind die erste Schranke und laufen VOR dem Hook; der Hook prüft das Feine:
 `rev` (409 bei Konflikt, Create = 1, Delete verlangt `?rev=`), Besitzer, Gewerkeleiter, Bedarfsstatus,
-Konsistenz (Gewerk/Verknüpfung), Konten (Flags/E-Mail), Einladung (`einladungen`-Create und
+Konsistenz (Gewerk/Verknüpfung), Form von `daten.res` (Anzahl = positive ganze Zahl), Konten (Flags/E-Mail), Einladung (`einladungen`-Create und
 `POST /api/bzp/einladung`). Superuser-Zugriffe (Wartung) sind vom Hook ausgenommen.
 
 **Fehler suchen:** Laufzeitfehler der Hooks stehen NICHT im Prozess-Log, sondern in der Tabelle `_logs`

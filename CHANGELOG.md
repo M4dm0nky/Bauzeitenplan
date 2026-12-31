@@ -5,6 +5,12 @@ nicht in `CLAUDE.md` — dort stehen Anweisungen, hier steht Vergangenheit.
 
 ## Unveröffentlicht
 
+- **Sicherheit (Bedarf):** Die Anzahl im Bedarf ist überall eine positive ganze Zahl: beim Laden, beim Import, bei fremden Änderungen (`resBereinigen`) und am Server (Hook, HTTP 400). Kennzahlen und Legende entstehen nur noch aus `el()` + Text; `tests/run.mjs` sperrt `innerHTML` & Co. in `js/`.
+- **Sicherheit (Einladungen):** Der Einladungslink steht bei eingeschaltetem Mailversand nur noch in der Mail, nicht mehr im Dialog. Einladungen verfallen, wenn die einladende Person die Leitung verliert. Wer schon ein Konto hat und direkt hinzugefügt wird, bekommt eine Hinweis-Mail. **Server-Teil: der Admin muss Migration `1700000007_sicherheit.js` und beide Hooks einspielen** (`docs/admin-auftrag-sicherheit.md`), erst danach die App ausliefern. Offene alte Einladungen werden dabei gelöscht.
+- **Datenschutz (geteilter Rechner):** Lokale Plankopien gehören dem Konto. Meldet sich jemand anderes an, löscht die App die Kopien des Vorgängers. `print.html` zeigt eine Kopie nur dem angemeldeten Nutzer oder am Live-Monitor. Ungesendete Chef-Änderungen bleiben erhalten.
+- **Datenschutz (Repo):** Testpläne, Tests und Doku enthalten nur noch erfundene Personen, Firmen und Künstler.
+- **Prüfung:** `verify-pb-regeln` (`DATEN`, `MIGRATION7`, `EINLADUNG`), `verify-mehrbenutzer` (`MITGLIEDER`, `KOPIEN`), `verify-edit` und Unit-Tests.
+
 ## 1.2.0 — 2026-12-02 — Chef-Modus: Plan sperren, offline weiterarbeiten
 
 - **Neu (Chef-Modus, Issue #15):** Die Produktionsleitung (und der Besitzer) kann einen Plan sperren: «👑 CHEF» in der Kopfzeile, danach ändert nur sie den Plan, alle anderen sehen ihn («🔒 Gesperrt – <Name> bearbeitet»). **Der Server setzt das durch** (`plaene.chef`/`chef_seit`, Migration `1700000006_chef.js` + Hooks, HTTP 423 «Plan gesperrt (Chef-Modus)», auch für den Superadmin). **Server-Teil: der Admin muss Migration und Hooks einspielen** (`docs/admin-auftrag-online-phase2.md`, Nachtrag «Chef-Modus»), erst danach die App ausliefern. Einschalten und Beenden nur mit Verbindung; der Superadmin löst eine fremde Sperre unter «Verwaltung…».
